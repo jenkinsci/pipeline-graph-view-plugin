@@ -222,13 +222,14 @@ class PipelineConsoleViewActionTest {
         job.onLoad(job.getParent(), job.getName());
         WorkflowRun reloaded = job.getBuildByNumber(1);
 
-        LogRecorder logs =
-                new LogRecorder().record(CpsFlowExecution.class, Level.WARNING).capture(10);
-        JSONObject state = getPauseState(j, reloaded);
+        try (LogRecorder logs =
+                new LogRecorder().record(CpsFlowExecution.class, Level.WARNING).capture(10)) {
+            JSONObject state = getPauseState(j, reloaded);
 
-        assertThat(state.getBoolean("paused"), equalTo(false));
-        assertThat(state.getBoolean("building"), equalTo(false));
-        assertThat(logs.getRecords(), empty());
+            assertThat(state.getBoolean("paused"), equalTo(false));
+            assertThat(state.getBoolean("building"), equalTo(false));
+            assertThat(logs.getRecords(), empty());
+        }
     }
 
     @Test

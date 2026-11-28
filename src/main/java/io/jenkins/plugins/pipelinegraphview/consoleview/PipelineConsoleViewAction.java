@@ -491,17 +491,11 @@ public class PipelineConsoleViewAction extends Tab {
     public HttpResponse getPauseState(StaplerRequest2 req, StaplerResponse2 rsp) {
         run.checkPermission(Item.READ);
 
-        FlowExecution execution = run.getExecution();
+        boolean building = run.isBuilding();
         JSONObject obj = new JSONObject();
-
-        if (execution instanceof CpsFlowExecution) {
-            CpsFlowExecution cpsExecution = (CpsFlowExecution) execution;
-            obj.put("paused", cpsExecution.isPaused());
-            obj.put("building", run.isBuilding());
-        } else {
-            obj.put("paused", false);
-            obj.put("building", run.isBuilding());
-        }
+        // A finished run reloaded from disk has no CPS program, and isPaused() logs a stack trace for it
+        obj.put("paused", building && run.getExecution() instanceof CpsFlowExecution cps && cps.isPaused());
+        obj.put("building", building);
 
         return HttpResponses.okJSON(obj);
     }

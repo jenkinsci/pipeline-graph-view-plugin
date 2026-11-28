@@ -1,6 +1,7 @@
 package io.jenkins.plugins.pipelinegraphview.consoleview;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
@@ -12,6 +13,7 @@ import io.jenkins.plugins.pipelinegraphview.utils.PipelineGraphViewCache;
 import io.jenkins.plugins.pipelinegraphview.utils.TestUtils;
 import java.io.IOException;
 import java.util.List;
+import java.util.logging.Level;
 import net.sf.json.JSONObject;
 import org.htmlunit.WebRequest;
 import org.htmlunit.WebResponse;
@@ -19,12 +21,14 @@ import org.htmlunit.html.DomElement;
 import org.htmlunit.html.HtmlPage;
 import org.htmlunit.util.UrlUtils;
 import org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition;
+import org.jenkinsci.plugins.workflow.cps.CpsFlowExecution;
 import org.jenkinsci.plugins.workflow.job.WorkflowJob;
 import org.jenkinsci.plugins.workflow.job.WorkflowRun;
 import org.jenkinsci.plugins.workflow.test.steps.SemaphoreStep;
 import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.Issue;
 import org.jvnet.hudson.test.JenkinsRule;
+import org.jvnet.hudson.test.LogRecorder;
 import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 
 @WithJenkins
@@ -196,5 +200,57 @@ class PipelineConsoleViewActionTest {
             // After the fix, errorJSON() returns HTTP 200 with an error JSON body.
             assertThat(rsp.getStatusCode(), equalTo(200));
         }
+    }
+
+    private static JSONObject getPauseState(JenkinsRule j, WorkflowRun run) throws Exception {
+        try (var c = j.createWebClient()) {
+            String body = c.goTo(run.getUrl() + "stages/pauseState", "application/json")
+                    .getWebResponse()
+                    .getContentAsString();
+            return JSONObject.fromObject(body).getJSONObject("data");
+        }
+    }
+
+    @Issue("GH#1591")
+    @Test
+    void pauseStateOfFinishedRunLoadedFromDiskLogsNoWarning(JenkinsRule j) throws Exception {
+        WorkflowJob job = j.createProject(WorkflowJob.class, "gh1591");
+        job.setDefinition(new CpsFlowDefinition("stage('Build') { error 'boom' }", true));
+        j.buildAndAssertStatus(Result.FAILURE, job);
+
+        // Drop the in-memory run so it is read back from disk, as after a controller restart
+        job.onLoad(job.getParent(), job.getName());
+        WorkflowRun reloaded = job.getBuildByNumber(1);
+
+        try (LogRecorder logs =
+                new LogRecorder().record(CpsFlowExecution.class, Level.WARNING).capture(10)) {
+            JSONObject state = getPauseState(j, reloaded);
+
+            assertThat(state.getBoolean("paused"), equalTo(false));
+            assertThat(state.getBoolean("building"), equalTo(false));
+            assertThat(logs.getRecords(), empty());
+        }
+    }
+
+    @Test
+    void pauseStateOfPausedRunningBuild(JenkinsRule j) throws Exception {
+        WorkflowJob job = j.createProject(WorkflowJob.class, "paused");
+        job.setDefinition(new CpsFlowDefinition("stage('Build') { semaphore 'wait' }", true));
+        WorkflowRun run = job.scheduleBuild2(0).waitForStart();
+        SemaphoreStep.waitForStart("wait/1", run);
+
+        CpsFlowExecution execution = (CpsFlowExecution) run.getExecution();
+        execution.pause(true);
+        JSONObject paused = getPauseState(j, run);
+        assertThat(paused.getBoolean("paused"), equalTo(true));
+        assertThat(paused.getBoolean("building"), equalTo(true));
+
+        execution.pause(false);
+        JSONObject resumed = getPauseState(j, run);
+        assertThat(resumed.getBoolean("paused"), equalTo(false));
+        assertThat(resumed.getBoolean("building"), equalTo(true));
+
+        SemaphoreStep.success("wait/1", null);
+        j.assertBuildStatusSuccess(j.waitForCompletion(run));
     }
 }

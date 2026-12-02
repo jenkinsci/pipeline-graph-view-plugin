@@ -30,7 +30,7 @@ h1 {
 
 .pgv-description {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 1ch;
   align-items: start;
   margin: -0.5rem 0 1rem 0;
@@ -41,9 +41,18 @@ h1 {
   }
 
   & > div {
-    text-box: trim-both;
     line-height: 1.66;
     margin-top: 0.125rem;
+  }
+
+  & > div:not(:has(img)) {
+    text-box: trim-both;
+  }
+
+  img {
+    max-width: 100%;
+    max-height: 8rem;
+    object-fit: contain;
   }
 }
 

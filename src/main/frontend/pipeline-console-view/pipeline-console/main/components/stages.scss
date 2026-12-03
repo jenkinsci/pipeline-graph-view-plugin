@@ -25,11 +25,10 @@
   }
 
   &--dialog {
-    position: fixed;
-    inset: 0 !important;
-    z-index: 30000;
+    position: relative;
+    inset: auto;
     background: var(--card-background);
-    height: unset;
+    height: 100%;
     max-height: unset;
 
     .pgv-stages-graph__controls {
@@ -72,14 +71,18 @@
   }
 }
 
-// Hacky method of getting the full screen graph to
-// overlay the header and scroll up/down controls
-#page-body:has(.pgv-stages-graph--dialog) {
-  z-index: 1001;
-
-  .pgv-split-view__container {
-    z-index: 1001;
-  }
+.pgv-graph-dialog {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  color: inherit;
+  background: var(--card-background);
 }
 
 .pgv-stages-graph__controls {

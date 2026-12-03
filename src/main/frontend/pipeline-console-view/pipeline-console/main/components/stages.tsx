@@ -5,6 +5,7 @@ import {
   SetStateAction,
   useCallback,
   useContext,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -17,7 +18,9 @@ import {
 } from "react-zoom-pan-pinch";
 
 import { COLLAPSE, EXPAND } from "../../../../common/components/symbols.tsx";
-import Tooltip from "../../../../common/components/tooltip.tsx";
+import Tooltip, {
+  TooltipContainer,
+} from "../../../../common/components/tooltip.tsx";
 import {
   I18NContext,
   LocalizedMessageKey,
@@ -60,7 +63,24 @@ export default function Stages({
 }: StagesProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const expandButton = useRef<HTMLButtonElement>(null);
   useContainWheel(containerRef, isExpanded);
+
+  useLayoutEffect(() => {
+    if (!isExpanded) return;
+    const dialog = dialogRef.current!;
+    const graph = containerRef.current!;
+    const button = expandButton.current!;
+    // Keep the mounted graph (including its pan and zoom) when opening the dialog.
+    dialog.append(graph);
+    dialog.showModal();
+    button.focus();
+    return () => {
+      dialog.close();
+      dialog.before(graph);
+    };
+  }, [isExpanded]);
 
   const {
     collapsedStageIds,
@@ -91,7 +111,7 @@ export default function Stages({
     positionY: 0,
   });
 
-  return (
+  const graph = (
     <div
       ref={containerRef}
       className={classNames("pgv-stages-graph", {
@@ -122,6 +142,8 @@ export default function Stages({
         <Tooltip content={isExpanded ? "Close" : "Expand"}>
           <button
             className={"jenkins-button jenkins-button--tertiary"}
+            ref={expandButton}
+            aria-label={isExpanded ? "Close" : "Expand"}
             onClick={() => setIsExpanded(!isExpanded)}
           >
             {isExpanded && (
@@ -193,6 +215,24 @@ export default function Stages({
         </TransformComponent>
       </TransformWrapper>
     </div>
+  );
+
+  return (
+    <>
+      <TooltipContainer.Provider value={isExpanded ? dialogRef.current : null}>
+        {graph}
+      </TooltipContainer.Provider>
+      <dialog
+        ref={dialogRef}
+        className="pgv-graph-dialog"
+        aria-label="Pipeline graph"
+        onClose={() => expandButton.current?.focus({ preventScroll: true })}
+        onCancel={(event) => {
+          event.preventDefault();
+          setIsExpanded(false);
+        }}
+      />
+    </>
   );
 }
 

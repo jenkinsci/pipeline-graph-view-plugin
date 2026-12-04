@@ -20,6 +20,7 @@ import { BuildStep } from "../../../common/RestClient.tsx";
 import { classNames } from "../../../common/utils/classnames.ts";
 import { linkifyJsOptions } from "../../../common/utils/linkify-js.ts";
 import LiveTotal from "../../../common/utils/live-total.tsx";
+import { prettySizeString } from "../../../common/utils/pretty-size.ts";
 import CopyStepLogButton from "./CopyStepLogButton.tsx";
 import {
   Result,
@@ -225,16 +226,6 @@ const ConsoleLogBody = memo(function ConsoleLogBody({
     // prefetch while lazy loading ConsoleLogStream
     updateStepBufferIfChanged(fetchLogText(stepId, TAIL_CONSOLE_LOG));
   }, [fetchLogText, stepId, updateStepBufferIfChanged]);
-
-  const prettySizeString = (size: number) => {
-    const kib = 1024;
-    const mib = 1024 * 1024;
-    const gib = 1024 * 1024 * 1024;
-    if (size < kib) return `${size}B`;
-    if (size < mib) return `${(size / kib).toFixed(2)}KiB`;
-    if (size < gib) return `${(size / mib).toFixed(2)}MiB`;
-    return `${(size / gib).toFixed(2)}GiB`;
-  };
 
   const showMoreLogs = () => {
     // Double the amount of fetched logs with every click.

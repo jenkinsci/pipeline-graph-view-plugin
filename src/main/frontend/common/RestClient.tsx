@@ -153,11 +153,34 @@ export async function getConsoleTextOffset(
   startByte: number,
   consoleAnnotator: string,
 ): Promise<ConsoleLogData | null> {
+  return getProgressiveHtml(
+    `${url}execution/node/${stepId}/log/logText/progressiveHtml`,
+    startByte,
+    consoleAnnotator,
+  );
+}
+
+/**
+ * Fetches the run's whole console log from startByte, where a negative value
+ * fetches only that many bytes from the end of the log.
+ */
+export async function getBuildConsoleTextOffset(
+  url: string,
+  startByte: number,
+): Promise<ConsoleLogData | null> {
+  return getProgressiveHtml(`${url}logText/progressiveHtml`, startByte, "");
+}
+
+async function getProgressiveHtml(
+  logTextUrl: string,
+  startByte: number,
+  consoleAnnotator: string,
+): Promise<ConsoleLogData | null> {
   const headers = new Headers({ Accept: "multipart/form-data" });
   if (consoleAnnotator) headers.set("X-ConsoleAnnotator", consoleAnnotator);
   try {
     const response = await fetch(
-      `${url}execution/node/${stepId}/log/logText/progressiveHtml?start=${startByte.toString()}`,
+      `${logTextUrl}?start=${startByte.toString()}`,
       { headers },
     );
     if (!response.ok) throw response.statusText;
@@ -190,19 +213,6 @@ export async function getExceptionText(
   } catch (e) {
     console.error(`Caught error when fetching console: '${e}'`);
     return [];
-  }
-}
-
-export async function getConsoleBuildOutput(
-  url: string,
-): Promise<string | null> {
-  try {
-    const response = await fetch(`${url}stages/consoleBuildOutput`);
-    if (!response.ok) throw response.statusText;
-    return await response.text();
-  } catch (e) {
-    console.error(`Caught error when fetching console: '${e}'`);
-    return null;
   }
 }
 

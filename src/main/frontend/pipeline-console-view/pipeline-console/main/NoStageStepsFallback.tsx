@@ -1,20 +1,33 @@
 import { lazy, useEffect, useState } from "react";
 
 import {
-  getConsoleBuildOutput,
+  getBuildConsoleTextOffset,
   StepLogBufferInfo,
 } from "../../../common/RestClient.tsx";
+import { prettySizeString } from "../../../common/utils/pretty-size.ts";
 import { Result } from "../../../pipeline-graph-view/pipeline-graph/main/PipelineGraphModel.tsx";
+import { TAIL_CONSOLE_LOG } from "./PipelineConsoleModel.tsx";
 
 const ConsoleLogStream = lazy(() => import("./ConsoleLogStream.tsx"));
 
 async function fetchData(url: string): Promise<StepLogBufferInfo> {
-  const consoleBuildOutput = await getConsoleBuildOutput(url);
+  const response = await getBuildConsoleTextOffset(url, TAIL_CONSOLE_LOG);
+  if (!response) {
+    return { lines: [], startByte: 0, endByte: 0 };
+  }
+
+  const lines = response.text.split("\n");
+  const hasTrailingNewLine = response.text.endsWith("\n");
+  if (!response.text || hasTrailingNewLine) {
+    // Splitting an empty string or a text ending in a new line leaves an empty last line.
+    lines.pop();
+  }
 
   return {
-    lines: consoleBuildOutput?.split("\n") ?? [],
-    startByte: 0,
-    endByte: 0,
+    lines,
+    startByte: response.startByte,
+    endByte: response.endByte,
+    hasTrailingNewLine,
   };
 }
 
@@ -43,6 +56,17 @@ export function NoStageStepsFallback(props: NoStageStepsFallbackProps) {
   return (
     <div className={"pgv-stage-steps"}>
       <div className={"pgv-step-detail-group"}>
+        {logBuffer.startByte > 0 && (
+          <a
+            href={`${props.currentRunPath}consoleFull`}
+            className={
+              "pgv-show-more-logs pgv-show-more-logs--no-step-header jenkins-button jenkins-!-warning-color"
+            }
+          >
+            There’s more to see - {prettySizeString(logBuffer.startByte)} of
+            logs hidden
+          </a>
+        )}
         <ConsoleLogStream
           {...props}
           logBuffer={logBuffer}

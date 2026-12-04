@@ -1,0 +1,136 @@
+/** * @vitest-environment jsdom */
+
+import { act, render, screen } from "@testing-library/react";
+import { vi } from "vitest";
+
+import { RunStages } from "./app.tsx";
+
+vi.mock(
+  "../pipeline-console-view/pipeline-console/main/ConsoleLogStream.tsx",
+  () => ({
+    default: ({ logBuffer }: any) => (
+      <div data-testid="console-log-stream">
+        {logBuffer.lines.map((line: string, i: number) => (
+          <div key={i} data-testid="console-line">
+            {line}
+          </div>
+        ))}
+      </div>
+    ),
+  }),
+);
+
+const RUN_PATH = "/jenkins/job/x/1/";
+const LINE_COUNT = 50_000;
+
+// An aborted run whose console log is far larger than the stage view's tail size.
+const fullLog =
+  Array.from({ length: LINE_COUNT }, (_, i) => `log line ${i + 1}`).join("\n") +
+  "\nAborted by admin\nFinished: ABORTED\n";
+
+function formDataResponse(text: string, meta: object) {
+  const data = new FormData();
+  data.set("text", text);
+  data.set("meta", JSON.stringify(meta));
+  return {
+    ok: true,
+    formData: async () => data,
+    text: async () => text,
+  };
+}
+
+// Serves the run's console log the way Jenkins does: the progressive endpoint
+// honours a negative start by sending the tail from the next line start, and the
+// legacy endpoint sends the whole log.
+const fetchMock = vi.fn(async (input: string) => {
+  const url = new URL(input, "http://localhost");
+  if (url.pathname === `${RUN_PATH}logText/progressiveHtml`) {
+    const requested = Number(url.searchParams.get("start") ?? 0);
+    let start = requested;
+    if (requested < 0) {
+      start =
+        fullLog.length <= -requested
+          ? 0
+          : fullLog.indexOf("\n", fullLog.length + requested) + 1;
+    }
+    return formDataResponse(fullLog.slice(start), {
+      start,
+      end: fullLog.length,
+      completed: true,
+    });
+  }
+  if (url.pathname === `${RUN_PATH}stages/consoleBuildOutput`) {
+    return { ok: true, text: async () => fullLog };
+  }
+  return { ok: false, statusText: "Not Found" };
+});
+
+beforeEach(() => {
+  vi.stubGlobal("fetch", fetchMock);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  fetchMock.mockClear();
+});
+
+describe("RunStages console fallback", () => {
+  it("shows only the tail of a large log for an aborted run, with a link to the full console", async () => {
+    await act(async () => {
+      render(
+        <RunStages
+          run={{ complete: true, stages: [] }}
+          loading={false}
+          currentRunPath={RUN_PATH}
+          normalizedParentJobPath="/jenkins/job/x/"
+        />,
+      );
+    });
+
+    expect(await screen.findByText("Finished: ABORTED")).toBeInTheDocument();
+    expect(screen.getByText("Aborted by admin")).toBeInTheDocument();
+
+    const lines = screen.getAllByTestId("console-line");
+    expect(lines.length).toBeLessThan(LINE_COUNT / 2);
+    expect(screen.queryByText("log line 1")).not.toBeInTheDocument();
+    expect(lines[0].textContent).toMatch(/^log line \d+$/);
+
+    const link = screen.getByRole("link", { name: /There’s more to see/ });
+    expect(link).toHaveAttribute("href", `${RUN_PATH}consoleFull`);
+    expect(link).toHaveTextContent(/KiB of logs hidden/);
+
+    const requested = fetchMock.mock.calls.map(([input]) => input);
+    expect(requested).toContain(
+      `${RUN_PATH}logText/progressiveHtml?start=-153600`,
+    );
+    expect(requested).not.toContain(`${RUN_PATH}stages/consoleBuildOutput`);
+  });
+
+  it("shows a short log in full without the truncation link", async () => {
+    fetchMock.mockImplementationOnce(async () =>
+      formDataResponse("Started by user admin\nFinished: ABORTED\n", {
+        start: 0,
+        end: 41,
+        completed: true,
+      }),
+    );
+
+    await act(async () => {
+      render(
+        <RunStages
+          run={{ complete: true, stages: [] }}
+          loading={false}
+          currentRunPath={RUN_PATH}
+          normalizedParentJobPath="/jenkins/job/x/"
+        />,
+      );
+    });
+
+    expect(await screen.findByText("Finished: ABORTED")).toBeInTheDocument();
+    expect(screen.getByText("Started by user admin")).toBeInTheDocument();
+    expect(screen.getAllByTestId("console-line")).toHaveLength(2);
+    expect(
+      screen.queryByRole("link", { name: /There’s more to see/ }),
+    ).not.toBeInTheDocument();
+  });
+});

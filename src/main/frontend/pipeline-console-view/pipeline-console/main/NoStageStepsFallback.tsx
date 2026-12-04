@@ -60,7 +60,7 @@ export function NoStageStepsFallback(props: NoStageStepsFallbackProps) {
           <a
             href={`${props.currentRunPath}consoleFull`}
             className={
-              "pgv-show-more-logs jenkins-button jenkins-!-warning-color"
+              "pgv-show-more-logs pgv-show-more-logs--no-step-header jenkins-button jenkins-!-warning-color"
             }
           >
             There’s more to see - {prettySizeString(logBuffer.startByte)} of

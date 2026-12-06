@@ -72,6 +72,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   fetchMock.mockClear();
+  window.history.replaceState({}, "", "/");
 });
 
 describe("RunStages console fallback", () => {
@@ -104,6 +105,58 @@ describe("RunStages console fallback", () => {
       `${RUN_PATH}logText/progressiveHtml?start=-153600`,
     );
     expect(requested).not.toContain(`${RUN_PATH}stages/consoleBuildOutput`);
+  });
+
+  it("fetches from the start byte of a line permalink so the linked line matches", async () => {
+    const startByte = fullLog.indexOf("log line 49990\n");
+    window.history.replaceState(
+      {},
+      "",
+      `${RUN_PATH}stages/?start-byte=${startByte}&selected-node=#log--1`,
+    );
+
+    await act(async () => {
+      render(
+        <RunStages
+          run={{ complete: true, stages: [] }}
+          loading={false}
+          currentRunPath={RUN_PATH}
+          normalizedParentJobPath="/jenkins/job/x/"
+        />,
+      );
+    });
+
+    expect(await screen.findByText("Finished: ABORTED")).toBeInTheDocument();
+    expect(screen.getAllByTestId("console-line")[0]).toHaveTextContent(
+      "log line 49990",
+    );
+    expect(fetchMock.mock.calls.map(([input]) => input)).toContain(
+      `${RUN_PATH}logText/progressiveHtml?start=${startByte}`,
+    );
+  });
+
+  it("ignores the start byte without a log line hash", async () => {
+    window.history.replaceState(
+      {},
+      "",
+      `${RUN_PATH}stages/?start-byte=0&selected-node=`,
+    );
+
+    await act(async () => {
+      render(
+        <RunStages
+          run={{ complete: true, stages: [] }}
+          loading={false}
+          currentRunPath={RUN_PATH}
+          normalizedParentJobPath="/jenkins/job/x/"
+        />,
+      );
+    });
+
+    expect(await screen.findByText("Finished: ABORTED")).toBeInTheDocument();
+    expect(fetchMock.mock.calls.map(([input]) => input)).toContain(
+      `${RUN_PATH}logText/progressiveHtml?start=-153600`,
+    );
   });
 
   it("shows a short log in full without the truncation link", async () => {

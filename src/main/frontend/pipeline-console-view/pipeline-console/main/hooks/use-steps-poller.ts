@@ -36,6 +36,11 @@ async function updateStepBuffer(
     return;
   }
   let consoleAnnotator = "";
+  // Fetching earlier text: start at a line break before the current start.
+  const searchNewLineUntil =
+    !isTailing && startByte > 0 && startByte < stepBuffer.startByte
+      ? stepBuffer.startByte
+      : undefined;
   if (isTailing) {
     startByte = stepBuffer.endByte;
     consoleAnnotator = stepBuffer.consoleAnnotator || "";
@@ -52,6 +57,7 @@ async function updateStepBuffer(
     stepId,
     startByte,
     consoleAnnotator,
+    searchNewLineUntil,
   );
   if (!response) {
     // Request failed.

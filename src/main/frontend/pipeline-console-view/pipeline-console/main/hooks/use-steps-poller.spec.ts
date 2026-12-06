@@ -126,6 +126,38 @@ it("handles empty console log", async () => {
   unmount();
 });
 
+it("asks for earlier log text to start at a line break", async () => {
+  (model.getConsoleTextOffset as Mock).mockResolvedValueOnce({
+    consoleAnnotator: "",
+    text: "tail line\n",
+    startByte: 3000,
+    endByte: 4000,
+  });
+  const { result, unmount } = renderHook(() =>
+    useStepsPoller({ currentRunPath: "/run/1", currentRunStartTime: 1337 }),
+  );
+
+  await act(() => result.current.fetchLogText("step-2", TAIL_CONSOLE_LOG));
+  expect(model.getConsoleTextOffset).toHaveBeenLastCalledWith(
+    "/run/1",
+    "step-2",
+    TAIL_CONSOLE_LOG,
+    "",
+    undefined,
+  );
+
+  await act(() => result.current.fetchLogText("step-2", 2000));
+  expect(model.getConsoleTextOffset).toHaveBeenLastCalledWith(
+    "/run/1",
+    "step-2",
+    2000,
+    "",
+    3000,
+  );
+
+  unmount();
+});
+
 it("handles empty console log lines before and after text", async () => {
   (model.getConsoleTextOffset as Mock).mockResolvedValue({
     consoleAnnotator: "",

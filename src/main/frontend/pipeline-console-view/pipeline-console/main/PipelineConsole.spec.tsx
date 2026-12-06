@@ -51,18 +51,19 @@ vi.mock("../../../common/RestClient.tsx", async () => {
   const actual: any = await vi.importActual("../../../common/RestClient.tsx");
   return {
     ...actual,
-    getConsoleBuildOutput: vi
-      .fn()
-      .mockResolvedValue(
-        [
-          "Started by user Administrator",
-          "Obtained Jenkinsfile from git",
-          "[Pipeline] Start of Pipeline",
-          "[Pipeline] node",
-          "Still waiting to schedule task",
-          "Waiting for next available executor on 'w01'",
-        ].join("\n"),
-      ),
+    getBuildConsoleTextOffset: vi.fn().mockResolvedValue({
+      text: [
+        "Started by user Administrator",
+        "Obtained Jenkinsfile from git",
+        "[Pipeline] Start of Pipeline",
+        "[Pipeline] node",
+        "Still waiting to schedule task",
+        "Waiting for next available executor on 'w01'",
+      ].join("\n"),
+      startByte: 0,
+      endByte: 175,
+      nodeIsActive: true,
+    }),
   };
 });
 

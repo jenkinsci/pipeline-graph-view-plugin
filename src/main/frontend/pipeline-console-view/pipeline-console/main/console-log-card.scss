@@ -112,6 +112,14 @@
   width: 100%;
 }
 
+// The console card for runs without stages has no step header to stick under,
+// so the notice stays in place above the log.
+.pgv-show-more-logs--no-step-header {
+  position: relative;
+  top: auto;
+  margin-bottom: 0.375rem;
+}
+
 .console-text {
   min-width: 0;
   text-indent: 0;

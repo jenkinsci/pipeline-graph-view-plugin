@@ -11,10 +11,11 @@ import { TAIL_CONSOLE_LOG } from "./PipelineConsoleModel.tsx";
 const ConsoleLogStream = lazy(() => import("./ConsoleLogStream.tsx"));
 
 // Line numbers count from the start of the fetched text, so a line permalink
-// (`?start-byte=N&selected-node=#log--L`) only points at the right line when
-// the log is fetched from the same offset it was copied from.
+// (`?start-byte=N&selected-node=#log--L`, or `#log-L` in links copied before
+// line ids had a step id) only points at the right line when the log is
+// fetched from the same offset it was copied from.
 function linkedStartByte(): number | undefined {
-  if (!window.location.hash.startsWith("#log--")) return undefined;
+  if (!/^#log--?\d+$/.test(window.location.hash)) return undefined;
   const param = new URLSearchParams(window.location.search).get("start-byte");
   if (param === null || !/^\d+$/.test(param)) return undefined;
   const startByte = Number(param);

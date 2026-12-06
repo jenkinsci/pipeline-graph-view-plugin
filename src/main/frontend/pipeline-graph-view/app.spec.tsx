@@ -40,8 +40,8 @@ function formDataResponse(text: string, meta: object) {
 }
 
 // Serves the run's console log the way Jenkins does: the progressive endpoint
-// honours a negative start by sending the tail from the next line start, and the
-// legacy endpoint sends the whole log.
+// honours a negative start, or a positive one with searchNewLineUntil, by
+// starting at the next line start, and the legacy endpoint sends the whole log.
 const fetchMock = vi.fn(async (input: string) => {
   const url = new URL(input, "http://localhost");
   if (url.pathname === `${RUN_PATH}logText/progressiveHtml`) {
@@ -52,6 +52,12 @@ const fetchMock = vi.fn(async (input: string) => {
         fullLog.length <= -requested
           ? 0
           : fullLog.indexOf("\n", fullLog.length + requested) + 1;
+    } else if (
+      url.searchParams.has("searchNewLineUntil") &&
+      start > 0 &&
+      fullLog[start - 1] !== "\n"
+    ) {
+      start = fullLog.indexOf("\n", start) + 1;
     }
     return formDataResponse(fullLog.slice(start), {
       start,
@@ -131,11 +137,11 @@ describe("RunStages console fallback", () => {
     });
 
     expect(fetchMock.mock.calls.map(([input]) => input)).toContain(
-      `${RUN_PATH}logText/progressiveHtml?start=${tailStart - tailSize}`,
+      `${RUN_PATH}logText/progressiveHtml?start=${tailStart - tailSize}&searchNewLineUntil=${tailStart}`,
     );
-    expect(screen.getAllByTestId("console-line").length).toBeGreaterThan(
-      tailLineCount,
-    );
+    const lines = screen.getAllByTestId("console-line");
+    expect(lines.length).toBeGreaterThan(tailLineCount);
+    expect(lines[0].textContent).toMatch(/^log line \d+$/);
     expect(screen.getByText("Finished: ABORTED")).toBeInTheDocument();
   });
 

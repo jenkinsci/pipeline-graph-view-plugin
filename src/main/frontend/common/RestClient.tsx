@@ -152,11 +152,13 @@ export async function getConsoleTextOffset(
   stepId: string,
   startByte: number,
   consoleAnnotator: string,
+  searchNewLineUntil?: number,
 ): Promise<ConsoleLogData | null> {
   return getProgressiveHtml(
     `${url}execution/node/${stepId}/log/logText/progressiveHtml`,
     startByte,
     consoleAnnotator,
+    searchNewLineUntil,
   );
 }
 
@@ -167,22 +169,36 @@ export async function getConsoleTextOffset(
 export async function getBuildConsoleTextOffset(
   url: string,
   startByte: number,
+  searchNewLineUntil?: number,
 ): Promise<ConsoleLogData | null> {
-  return getProgressiveHtml(`${url}logText/progressiveHtml`, startByte, "");
+  return getProgressiveHtml(
+    `${url}logText/progressiveHtml`,
+    startByte,
+    "",
+    searchNewLineUntil,
+  );
 }
 
+/**
+ * A positive startByte is used as is, so it can fall inside a line. Passing
+ * searchNewLineUntil makes Jenkins start at the first line that begins between
+ * startByte and searchNewLineUntil instead, which is how a fetch of earlier
+ * log text avoids starting with a partial line.
+ */
 async function getProgressiveHtml(
   logTextUrl: string,
   startByte: number,
   consoleAnnotator: string,
+  searchNewLineUntil?: number,
 ): Promise<ConsoleLogData | null> {
   const headers = new Headers({ Accept: "multipart/form-data" });
   if (consoleAnnotator) headers.set("X-ConsoleAnnotator", consoleAnnotator);
+  let query = `start=${startByte.toString()}`;
+  if (searchNewLineUntil !== undefined) {
+    query += `&searchNewLineUntil=${searchNewLineUntil.toString()}`;
+  }
   try {
-    const response = await fetch(
-      `${logTextUrl}?start=${startByte.toString()}`,
-      { headers },
-    );
+    const response = await fetch(`${logTextUrl}?${query}`, { headers });
     if (!response.ok) throw response.statusText;
     const data = await response.formData();
     const text = data.get("text") as string;

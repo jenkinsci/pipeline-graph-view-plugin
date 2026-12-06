@@ -24,8 +24,13 @@ function linkedStartByte(): number | undefined {
 async function fetchData(
   url: string,
   startByte: number,
+  searchNewLineUntil?: number,
 ): Promise<StepLogBufferInfo> {
-  const response = await getBuildConsoleTextOffset(url, startByte);
+  const response = await getBuildConsoleTextOffset(
+    url,
+    startByte,
+    searchNewLineUntil,
+  );
   if (!response) {
     return { lines: [], startByte: 0, endByte: 0 };
   }
@@ -59,8 +64,8 @@ export function NoStageStepsFallback(props: NoStageStepsFallbackProps) {
   });
 
   const loadLog = useCallback(
-    (startByte: number) => {
-      fetchData(props.currentRunPath, startByte)
+    (startByte: number, searchNewLineUntil?: number) => {
+      fetchData(props.currentRunPath, startByte, searchNewLineUntil)
         .then((data) => {
           setLogBuffer(data);
           return data;
@@ -77,7 +82,8 @@ export function NoStageStepsFallback(props: NoStageStepsFallbackProps) {
   const showMoreLogs = () => {
     // Double the amount of fetched logs with every click.
     const alreadyFetched = logBuffer.endByte - logBuffer.startByte;
-    loadLog(Math.max(0, logBuffer.startByte - alreadyFetched));
+    const startByte = Math.max(0, logBuffer.startByte - alreadyFetched);
+    loadLog(startByte, startByte > 0 ? logBuffer.startByte : undefined);
   };
 
   return (

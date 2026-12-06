@@ -1,4 +1,4 @@
-import { lazy, useEffect, useState } from "react";
+import { lazy, useCallback, useEffect, useState } from "react";
 
 import {
   getBuildConsoleTextOffset,
@@ -21,11 +21,11 @@ function linkedStartByte(): number | undefined {
   return Number.isSafeInteger(startByte) ? startByte : undefined;
 }
 
-async function fetchData(url: string): Promise<StepLogBufferInfo> {
-  const response = await getBuildConsoleTextOffset(
-    url,
-    linkedStartByte() ?? TAIL_CONSOLE_LOG,
-  );
+async function fetchData(
+  url: string,
+  startByte: number,
+): Promise<StepLogBufferInfo> {
+  const response = await getBuildConsoleTextOffset(url, startByte);
   if (!response) {
     return { lines: [], startByte: 0, endByte: 0 };
   }
@@ -58,28 +58,41 @@ export function NoStageStepsFallback(props: NoStageStepsFallbackProps) {
     endByte: 0,
   });
 
+  const loadLog = useCallback(
+    (startByte: number) => {
+      fetchData(props.currentRunPath, startByte)
+        .then((data) => {
+          setLogBuffer(data);
+          return data;
+        })
+        .catch((err) => console.log(err));
+    },
+    [props.currentRunPath],
+  );
+
   useEffect(() => {
-    fetchData(props.currentRunPath)
-      .then((data) => {
-        setLogBuffer(data);
-        return data;
-      })
-      .catch((err) => console.log(err));
-  }, [props.currentRunPath]);
+    loadLog(linkedStartByte() ?? TAIL_CONSOLE_LOG);
+  }, [loadLog]);
+
+  const showMoreLogs = () => {
+    // Double the amount of fetched logs with every click.
+    const alreadyFetched = logBuffer.endByte - logBuffer.startByte;
+    loadLog(Math.max(0, logBuffer.startByte - alreadyFetched));
+  };
 
   return (
     <div className={"pgv-stage-steps"}>
       <div className={"pgv-step-detail-group"}>
         {logBuffer.startByte > 0 && (
-          <a
-            href={`${props.currentRunPath}consoleFull`}
+          <button
+            onClick={showMoreLogs}
             className={
               "pgv-show-more-logs pgv-show-more-logs--no-step-header jenkins-button jenkins-!-warning-color"
             }
           >
             There’s more to see - {prettySizeString(logBuffer.startByte)} of
             logs hidden
-          </a>
+          </button>
         )}
         <ConsoleLogStream
           {...props}

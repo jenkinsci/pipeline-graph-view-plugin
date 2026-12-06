@@ -1,6 +1,6 @@
 /** * @vitest-environment jsdom */
 
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 
 import { RunStages } from "./app.tsx";
@@ -76,7 +76,7 @@ afterEach(() => {
 });
 
 describe("RunStages console fallback", () => {
-  it("shows only the tail of a large log for an aborted run, with a link to the full console", async () => {
+  it("shows only the tail of a large log for an aborted run, with a button to show more", async () => {
     await act(async () => {
       render(
         <RunStages
@@ -96,15 +96,47 @@ describe("RunStages console fallback", () => {
     expect(screen.queryByText("log line 1")).not.toBeInTheDocument();
     expect(lines[0].textContent).toMatch(/^log line \d+$/);
 
-    const link = screen.getByRole("link", { name: /There’s more to see/ });
-    expect(link).toHaveAttribute("href", `${RUN_PATH}consoleFull`);
-    expect(link).toHaveTextContent(/KiB of logs hidden/);
+    const showMore = screen.getByRole("button", {
+      name: /There’s more to see/,
+    });
+    expect(showMore).toHaveTextContent(/KiB of logs hidden/);
 
     const requested = fetchMock.mock.calls.map(([input]) => input);
     expect(requested).toContain(
       `${RUN_PATH}logText/progressiveHtml?start=-153600`,
     );
     expect(requested).not.toContain(`${RUN_PATH}stages/consoleBuildOutput`);
+  });
+
+  it("doubles the fetched log when the truncation notice is clicked", async () => {
+    await act(async () => {
+      render(
+        <RunStages
+          run={{ complete: true, stages: [] }}
+          loading={false}
+          currentRunPath={RUN_PATH}
+          normalizedParentJobPath="/jenkins/job/x/"
+        />,
+      );
+    });
+    await screen.findByText("Finished: ABORTED");
+    const tailLineCount = screen.getAllByTestId("console-line").length;
+    const tailStart = fullLog.indexOf("\n", fullLog.length - 153600) + 1;
+    const tailSize = fullLog.length - tailStart;
+
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole("button", { name: /There’s more to see/ }),
+      );
+    });
+
+    expect(fetchMock.mock.calls.map(([input]) => input)).toContain(
+      `${RUN_PATH}logText/progressiveHtml?start=${tailStart - tailSize}`,
+    );
+    expect(screen.getAllByTestId("console-line").length).toBeGreaterThan(
+      tailLineCount,
+    );
+    expect(screen.getByText("Finished: ABORTED")).toBeInTheDocument();
   });
 
   it("fetches from the start byte of a line permalink so the linked line matches", async () => {
@@ -183,7 +215,7 @@ describe("RunStages console fallback", () => {
     expect(screen.getByText("Started by user admin")).toBeInTheDocument();
     expect(screen.getAllByTestId("console-line")).toHaveLength(2);
     expect(
-      screen.queryByRole("link", { name: /There’s more to see/ }),
+      screen.queryByRole("button", { name: /There’s more to see/ }),
     ).not.toBeInTheDocument();
   });
 });

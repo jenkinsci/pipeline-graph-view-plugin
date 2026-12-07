@@ -122,8 +122,8 @@ public class PipelineStepApi {
         return new PipelineBuildStep(classicUrl, pipelineViewUrl, downstreamBuildRun.getFullDisplayName());
     }
 
-    // Strips ANSI colour-code escape sequences from step display names.
-    private static final Pattern ANSI_COLOUR_CODES = Pattern.compile("\\e\\[(\\d+[;:]?)+m");
+    // Strips ANSI colour-code escape sequences from step display names, including the reset ESC[m without parameters.
+    private static final Pattern ANSI_COLOUR_CODES = Pattern.compile("\\e\\[(\\d+[;:]?)*m");
 
     static String cleanTextContent(String text) {
         return ANSI_COLOUR_CODES.matcher(text).replaceAll("").trim();

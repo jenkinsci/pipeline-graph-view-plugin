@@ -11,6 +11,7 @@ import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 
+import hudson.model.FreeStyleProject;
 import hudson.model.Result;
 import hudson.model.queue.QueueTaskFuture;
 import io.jenkins.plugins.pipelinegraphview.Messages;
@@ -747,5 +748,36 @@ class PipelineStepApiTest {
         assertThat(visibleStep.name, is("This is also visible"));
         assertThat(visibleStep.getFlags(), notNullValue());
         assertThat(visibleStep.getFlags().isEmpty(), is(true));
+    }
+
+    @Test
+    void buildStepForFreestyleJobKeepsClassicUrl() throws Exception {
+        FreeStyleProject downstream = j.createFreeStyleProject("downstream");
+        assertThat(downstream, notNullValue());
+        WorkflowRun run = TestUtils.createAndRunJob(j, "upstream", "buildStep.jenkinsfile", Result.SUCCESS);
+
+        PipelineStep buildStepNode = new PipelineStepApi(run)
+                .getAllSteps().steps.stream()
+                        .filter(step -> step.buildStep != null)
+                        .findFirst()
+                        .orElseThrow();
+
+        assertThat(buildStepNode.buildStep.classicUrl(), is("job/downstream/1/"));
+        assertThat(buildStepNode.buildStep.pipelineViewUrl(), is("job/downstream/1/"));
+    }
+
+    @Test
+    void buildStepForPipelineJobUsesStagesUrl() throws Exception {
+        TestUtils.createJob(j, "downstream", "helloWorldScriptedPipeline.jenkinsfile");
+        WorkflowRun run = TestUtils.createAndRunJob(j, "upstream", "buildStep.jenkinsfile", Result.SUCCESS);
+
+        PipelineStep buildStepNode = new PipelineStepApi(run)
+                .getAllSteps().steps.stream()
+                        .filter(step -> step.buildStep != null)
+                        .findFirst()
+                        .orElseThrow();
+
+        assertThat(buildStepNode.buildStep.classicUrl(), is("job/downstream/1/"));
+        assertThat(buildStepNode.buildStep.pipelineViewUrl(), is("job/downstream/1/stages"));
     }
 }

@@ -116,7 +116,9 @@ public class PipelineStepApi {
             return null;
         }
         String classicUrl = downstreamBuildRun.getUrl();
-        String pipelineViewUrl = classicUrl + PipelineConsoleViewAction.URL_NAME;
+        String pipelineViewUrl = downstreamBuildRun instanceof WorkflowRun
+                ? classicUrl + PipelineConsoleViewAction.URL_NAME
+                : classicUrl;
         return new PipelineBuildStep(classicUrl, pipelineViewUrl, downstreamBuildRun.getFullDisplayName());
     }
 

@@ -375,7 +375,12 @@ public class PipelineConsoleViewAction extends Tab {
         if (queueId == null || queueId.isBlank()) {
             return HttpResponses.errorJSON("No queueId provided");
         }
-        long id = Long.parseLong(queueId);
+        long id;
+        try {
+            id = Long.parseLong(queueId);
+        } catch (NumberFormatException e) {
+            return HttpResponses.errorJSON("queueId must be a number");
+        }
         logger.debug("Searching for build with queueId: {}", id);
         WorkflowRun nextRun = findBuildByQueueId(id);
         if (nextRun == null) {

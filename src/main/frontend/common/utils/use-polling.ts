@@ -16,13 +16,13 @@ export function usePolling<T extends { raw?: string }>(
       while (polling) {
         try {
           const data = await update();
+          // The hook may have unmounted while the request was in flight.
+          if (!polling) break;
           if (data.raw !== lastRaw) {
             lastRaw = data.raw ?? "";
-            if (postProcess) {
-              setData(await postProcess(data));
-            } else {
-              setData(data);
-            }
+            const next = postProcess ? await postProcess(data) : data;
+            if (!polling) break;
+            setData(next);
           }
           if (data[completeKey]) {
             polling = false;

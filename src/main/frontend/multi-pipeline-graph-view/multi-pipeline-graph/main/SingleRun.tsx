@@ -15,14 +15,9 @@ import {
   defaultLayout,
   LayoutInfo,
 } from "../../../pipeline-graph-view/pipeline-graph/main/PipelineGraphModel.tsx";
-import { useCollapsedStages } from "../../../pipeline-graph-view/pipeline-graph/main/support/useCollapsedStages.ts";
 import { RunInfo } from "./MultiPipelineGraphModel.ts";
 
-export default function SingleRun({
-  run,
-  currentJobPath,
-  normalizedParentJobPath,
-}: SingleRunProps) {
+export default function SingleRun({ run, currentJobPath }: SingleRunProps) {
   const currentRunPath = currentJobPath + run.id + "/";
   const currentRunStartTime = run.timestamp;
   const { run: runInfo } = useRunPoller({
@@ -71,9 +66,6 @@ export default function SingleRun({
     return layout;
   }, [showDurations, showNames]);
 
-  const { effectiveStages, collapsedStageIds, toggleCollapseStage } =
-    useCollapsedStages(normalizedParentJobPath, runInfo.stages);
-
   return (
     <div className="pgv-single-run">
       <div>
@@ -88,11 +80,9 @@ export default function SingleRun({
       </div>
       <PipelineGraph
         currentRunPath={currentRunPath}
-        stages={effectiveStages}
+        stages={runInfo.stages}
         layout={layout}
         collapsed
-        collapsedStageIds={collapsedStageIds}
-        onToggleCollapse={toggleCollapseStage}
       />
     </div>
   );
@@ -101,5 +91,4 @@ export default function SingleRun({
 interface SingleRunProps {
   run: RunInfo;
   currentJobPath: string;
-  normalizedParentJobPath: string;
 }

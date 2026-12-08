@@ -22,6 +22,7 @@ import { defaultMessages } from "../../../common/i18n/messages.ts";
 import {
   nestedGraphLayout,
   removeFalseOptionalGraphNodeFlags,
+  selectCollapsedStages,
 } from "./NestedPipelineGraphLayout.ts";
 import {
   ConnectionEdge,
@@ -29,7 +30,9 @@ import {
   GraphNode,
   NodeInfo,
   NodeLabelInfo,
+  Result,
   StageInfo,
+  StageType,
 } from "./PipelineGraphModel.tsx";
 import { collapseSelectiveStages } from "./support/useCollapsedStages.ts";
 
@@ -156,6 +159,166 @@ describe("NestedPipelineGraphLayout", () => {
         shouldMatchSelectiveSnapshot(raw, new Set(["12" as unknown as number]));
       });
     });
+  });
+});
+
+describe("selectCollapsedStages", () => {
+  let nextId = 1;
+  function stage(
+    name: string,
+    children: StageInfo[] = [],
+    type: StageType = "STAGE",
+    state: Result = Result.success,
+  ): StageInfo {
+    return { name, id: nextId++, type, state, children } as StageInfo;
+  }
+  function parallel(name: string, children: StageInfo[] = []): StageInfo {
+    return stage(name, children, "PARALLEL");
+  }
+  function names(stages: StageInfo[]): string[] {
+    return stages.map((s) => s.name);
+  }
+
+  // Shaped after the example in the issue: two parallel stages whose
+  // branches hold further nested stages.
+  function issueExample(): StageInfo[] {
+    return [
+      stage("Bootstrap"),
+      stage("Pre-Build", [
+        parallel("Add M."),
+        parallel("GChecks"),
+        parallel("RChecks"),
+      ]),
+      stage("X"),
+      stage("Build", [
+        parallel("MSVC", [stage("MSVC Compile"), stage("MSVC Test")]),
+        parallel("GCC", [stage("GCC Compile"), stage("GCC Test")]),
+        parallel("Clang", [stage("Clang Compile"), stage("Clang Test")]),
+      ]),
+      stage("Verify"),
+    ];
+  }
+
+  it("expands everything when it fits", () => {
+    expect(names(selectCollapsedStages(issueExample(), 20))).toEqual([
+      "Bootstrap",
+      "Add M.",
+      "GChecks",
+      "RChecks",
+      "X",
+      "MSVC Compile",
+      "MSVC Test",
+      "GCC Compile",
+      "GCC Test",
+      "Clang Compile",
+      "Clang Test",
+      "Verify",
+    ]);
+  });
+
+  it("shows only top-level stages when nothing else fits", () => {
+    const result = selectCollapsedStages(issueExample(), 6);
+    expect(names(result)).toEqual([
+      "Bootstrap",
+      "Pre-Build",
+      "X",
+      "Build",
+      "Verify",
+    ]);
+    expect(result[1].collapsedChildCount).toBe(3);
+    expect(result[3].collapsedChildCount).toBe(6);
+  });
+
+  it("keeps top-level stages for the counter node when they do not fit", () => {
+    expect(names(selectCollapsedStages(issueExample(), 3))).toEqual([
+      "Bootstrap",
+      "Pre-Build",
+      "X",
+      "Build",
+      "Verify",
+    ]);
+  });
+
+  it("expands a whole level before going deeper", () => {
+    // Expanding both parallel stages needs 9 columns; each branch of
+    // "Build" would need 1 more.
+    expect(names(selectCollapsedStages(issueExample(), 9))).toEqual([
+      "Bootstrap",
+      "Add M.",
+      "GChecks",
+      "RChecks",
+      "X",
+      "MSVC",
+      "GCC",
+      "Clang",
+      "Verify",
+    ]);
+  });
+
+  it("expands as many stages of a level as fit, in stage order", () => {
+    expect(names(selectCollapsedStages(issueExample(), 11))).toEqual([
+      "Bootstrap",
+      "Add M.",
+      "GChecks",
+      "RChecks",
+      "X",
+      "MSVC Compile",
+      "MSVC Test",
+      "GCC Compile",
+      "GCC Test",
+      "Clang",
+      "Verify",
+    ]);
+  });
+
+  it("stops before the next level when a stage does not fit", () => {
+    // "Pre-Build" fits (7 columns) but "Build" does not (9 columns), so the
+    // next level must not be expanded either.
+    expect(names(selectCollapsedStages(issueExample(), 8))).toEqual([
+      "Bootstrap",
+      "Add M.",
+      "GChecks",
+      "RChecks",
+      "X",
+      "Build",
+      "Verify",
+    ]);
+  });
+
+  it("does not expand the next level when a stage was left collapsed", () => {
+    const stages = [
+      stage("A", [stage("A1", [stage("A1a"), stage("A1b")])]),
+      stage("B", [stage("B1"), stage("B2"), stage("B3"), stage("B4")]),
+    ];
+    // "A" fits (3 columns) but "B" does not (7 columns), so "A1" stays
+    // collapsed even though it would fit on its own.
+    expect(names(selectCollapsedStages(stages, 5))).toEqual(["A", "A1", "B"]);
+  });
+
+  it("keeps sequential parent stages next to their children", () => {
+    const stages = [
+      stage("Outer", [stage("Inner 1"), stage("Inner 2")]),
+      stage("Last"),
+    ];
+    expect(names(selectCollapsedStages(stages, 4))).toEqual([
+      "Outer",
+      "Inner 1",
+      "Inner 2",
+      "Last",
+    ]);
+    expect(names(selectCollapsedStages(stages, 3))).toEqual(["Outer", "Last"]);
+  });
+
+  it("aggregates the state of collapsed children", () => {
+    const stages = [
+      stage("Build", [
+        parallel("Linux"),
+        stage("Windows", [], "PARALLEL", Result.failure),
+      ]),
+    ];
+    const result = selectCollapsedStages(stages, 1);
+    expect(names(result)).toEqual(["Build"]);
+    expect(result[0].state).toBe(Result.failure);
   });
 });
 

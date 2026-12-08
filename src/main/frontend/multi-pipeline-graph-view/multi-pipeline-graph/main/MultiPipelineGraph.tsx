@@ -11,20 +11,18 @@ import startPollingRunsStatus from "./support/startPollingRunsStatus.ts";
 
 export const MultiPipelineGraph = () => {
   const [runs, setRuns] = useState<Array<RunInfo>>([]);
-  const [poll, setPoll] = useState(false);
 
   const rootElement = document.getElementById("multiple-pipeline-root");
   const currentJobPath = rootElement!.dataset.currentJobPath!;
   const normalizedParentJobPath = rootElement!.dataset.normalizedParentJobPath!;
 
-  useEffect(() => {
-    if (!poll) {
-      setPoll(true);
+  useEffect(
+    () =>
       startPollingRunsStatus(currentJobPath, setRuns, (err) => {
         console.log(err);
-      });
-    }
-  }, [currentJobPath, runs, poll]);
+      }),
+    [currentJobPath],
+  );
 
   const locale = useLocale();
 

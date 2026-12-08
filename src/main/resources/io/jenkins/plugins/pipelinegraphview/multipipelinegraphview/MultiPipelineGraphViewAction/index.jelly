@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?jelly escape-by-default='true'?>
-<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:l="/lib/layout">
+<j:jelly xmlns:j="jelly:core" xmlns:pgv="/components" xmlns:st="jelly:stapler" xmlns:l="/lib/layout">
   <l:layout title="Stages [${it.jobDisplayName}]" type="one-column">
     <l:main-panel>
       <l:app-bar title="${%Stages}">
@@ -23,9 +23,7 @@
       <template data-module="permissions"
                 data-permission-configure="${configPermission}"
       />
-      <template data-module="user-preferences"
-                data-preference-show-stage-names="${it.showStageNames}"
-                data-preference-show-stage-durations="${it.showStageDurations}"/>
+      <pgv:user-preferences />
 
       <div id="multiple-pipeline-root"
            data-current-job-path="${rootURL + '/' + it.jobUrl}"

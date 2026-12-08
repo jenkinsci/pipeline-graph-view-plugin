@@ -8,6 +8,7 @@ import {
   NodeLabelInfo,
   PositionedGraph,
   Result,
+  StageGroupInfo,
   StageInfo,
 } from "./PipelineGraphModel.tsx";
 
@@ -86,6 +87,7 @@ export function nestedGraphLayout(
   const smallLabels = computeSmallLabels(nodes);
   const branchLabels = computeBranchLabels(nodes, layout);
   const bigLabels = computeBigLabels(nodes, layout);
+  const stageGroups = computeStageGroups(nodes, layout);
   const timings = computeTimingsLabels(nodes, layout);
 
   if (debugPipelineGraph) printDebugInfo(stages, root, nodes, connections);
@@ -96,6 +98,7 @@ export function nestedGraphLayout(
     smallLabels,
     bigLabels,
     branchLabels,
+    stageGroups,
     timings,
     measuredWidth,
     measuredHeight,
@@ -493,12 +496,37 @@ function computeBigLabels(nodes: GraphNode[], layout: LayoutInfo) {
     .map((node): NodeLabelInfo => {
       return {
         x: centerOfNode(node, layout),
-        y: node.y - (node.shiftY - layout.labelOffsetV),
+        y: bigLabelY(node, layout),
         key: "l_big_" + node.key,
         node,
         stage: "stage" in node ? node.stage : undefined,
         text: node.name,
       };
+    });
+}
+
+function bigLabelY(node: GraphNode, layout: LayoutInfo) {
+  return node.y - (node.shiftY - layout.labelOffsetV);
+}
+
+function computeStageGroups(nodes: GraphNode[], layout: LayoutInfo) {
+  return nodes
+    .filter(
+      (node) =>
+        // Sequential stages with nested stages. Parallel branches are already grouped by their curved connections.
+        node.hasBigLabel && !node.hasParallel && node.children.length > 0,
+    )
+    .flatMap((node): StageGroupInfo[] => {
+      const nestedX = flattenGraph(node)
+        .filter((n) => n !== node && !n.isHidden)
+        .map((n) => n.x);
+      const startX = Math.min(...nestedX);
+      const endX = Math.max(...nestedX);
+      // A single nested column sits right below the label, there is nothing to span.
+      if (!(endX > startX)) return [];
+      return [
+        { key: "g_" + node.key, startX, endX, y: bigLabelY(node, layout) },
+      ];
     });
 }
 

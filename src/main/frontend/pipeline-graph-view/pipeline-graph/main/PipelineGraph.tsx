@@ -24,7 +24,10 @@ import {
   LayoutInfo,
   StageInfo,
 } from "./PipelineGraphModel.tsx";
-import { GraphConnections } from "./support/connections.tsx";
+import {
+  GraphConnections,
+  StageGroupBrackets,
+} from "./support/connections.tsx";
 import { DebugOutline } from "./support/DebugOutline.tsx";
 import {
   computeDefaultTransform,
@@ -127,6 +130,7 @@ export function PipelineGraph({
     timings,
     smallLabels,
     branchLabels,
+    stageGroups,
     measuredWidth,
     measuredHeight,
   } = useMemo(() => {
@@ -368,6 +372,7 @@ export function PipelineGraph({
       <div style={outerDivStyle} className="PWGx-PipelineGraph">
         <svg width={measuredWidth} height={measuredHeight}>
           <GraphConnections connections={connections} layout={fullLayout} />
+          <StageGroupBrackets stageGroups={stageGroups} layout={fullLayout} />
 
           <SelectionHighlight
             layout={fullLayout}

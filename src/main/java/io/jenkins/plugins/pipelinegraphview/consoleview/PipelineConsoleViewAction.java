@@ -3,6 +3,7 @@ package io.jenkins.plugins.pipelinegraphview.consoleview;
 import edu.umd.cs.findbugs.annotations.CheckForNull;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import hudson.Plugin;
+import hudson.Util;
 import hudson.console.AnnotatedLargeText;
 import hudson.model.BallColor;
 import hudson.model.Failure;
@@ -20,6 +21,8 @@ import io.jenkins.plugins.pipelinegraphview.cards.RunDetailsItem;
 import io.jenkins.plugins.pipelinegraphview.cards.items.ArtifactRunDetailsItem;
 import io.jenkins.plugins.pipelinegraphview.cards.items.ChangesRunDetailsItem;
 import io.jenkins.plugins.pipelinegraphview.cards.items.TestResultRunDetailsItem;
+import io.jenkins.plugins.pipelinegraphview.livestate.LiveGraphCacheKey;
+import io.jenkins.plugins.pipelinegraphview.livestate.LiveGraphRegistry;
 import io.jenkins.plugins.pipelinegraphview.utils.EarlyConsoleText;
 import io.jenkins.plugins.pipelinegraphview.utils.PipelineGraph;
 import io.jenkins.plugins.pipelinegraphview.utils.PipelineGraphApi;
@@ -30,6 +33,7 @@ import io.jenkins.plugins.pipelinegraphview.utils.PipelineStep;
 import io.jenkins.plugins.pipelinegraphview.utils.PipelineStepApi;
 import io.jenkins.plugins.pipelinegraphview.utils.PipelineStepList;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -114,16 +118,53 @@ public class PipelineConsoleViewAction extends Tab {
         if (PipelineGraphViewCache.get().tryServeAllSteps(run, rsp.getOutputStream())) {
             return;
         }
+        // Read before computing the steps: if a step is added meanwhile, the response may be newer
+        // than its ETag, which only costs one more full response on the next poll. Reading it after
+        // could tag older steps with a newer ETag, and the client would keep stale steps.
+        String etag = liveStepsEtag();
+        if (etag != null && etag.equals(req.getHeader("If-None-Match"))) {
+            setCache(rsp, false);
+            rsp.setHeader("ETag", etag);
+            rsp.setStatus(HttpServletResponse.SC_NOT_MODIFIED);
+            return;
+        }
         PipelineStepList steps = stepApi.getAllSteps();
         setCache(rsp, steps.runIsComplete);
+        if (etag != null && !steps.runIsComplete) {
+            rsp.setHeader("ETag", etag);
+        }
         PipelineJsonWriter.writeWithInputPermissions(steps, run, rsp.getOutputStream());
+    }
+
+    /**
+     * An ETag for the steps of an in-progress run, or {@code null} when there is no live state to
+     * derive one from. It covers what the step list depends on: the live state cache key, the run
+     * (a recreated job can reuse the build number) and the user, as input permissions are part of
+     * the response.
+     */
+    @CheckForNull
+    private String liveStepsEtag() {
+        if (!run.isBuilding()) {
+            return null;
+        }
+        LiveGraphCacheKey key = LiveGraphRegistry.get().cacheKey(run);
+        if (key == null) {
+            return null;
+        }
+        String value = String.join(
+                "|",
+                String.valueOf(run.getTimeInMillis()),
+                String.valueOf(key.version()),
+                String.join(",", key.pausedNodeIds().stream().sorted().toList()),
+                Jenkins.getAuthentication2().getName());
+        return "\"" + Util.getDigestOf(value) + "\"";
     }
 
     private void setCache(StaplerResponse2 rsp, boolean complete) {
         if (complete) {
             rsp.setHeader("Cache-Control", "private, immutable, max-age=" + CACHE_AGE);
         } else {
-            rsp.setHeader("Cache-Control", "private, no-store");
+            rsp.setHeader("Cache-Control", "private, no-cache");
         }
     }
 

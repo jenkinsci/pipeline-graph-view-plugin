@@ -720,6 +720,9 @@ class PipelineStepApiTest {
         assertThat(PipelineStepApi.cleanTextContent("\033[38:5:6mHello World\033[0m"), equalTo("Hello World"));
         // 24-bit rgb
         assertThat(PipelineStepApi.cleanTextContent("\033[38;2;0;255;128mHello World\033[0m"), equalTo("Hello World"));
+        // reset without parameters, as written by grep --color or tput sgr0
+        assertThat(PipelineStepApi.cleanTextContent("\033[32mHello World\033[m"), equalTo("Hello World"));
+        assertThat(PipelineStepApi.cleanTextContent("\033[mHello World"), equalTo("Hello World"));
     }
 
     @Test

@@ -44,6 +44,8 @@ vi.mock("../../../common/user/user-preferences-provider.tsx", () => ({
     setShowNames: () => {},
     showDurations: true,
     setShowDurations: () => {},
+    expandFailedSteps: false,
+    setExpandFailedSteps: () => {},
   }),
 }));
 
@@ -234,4 +236,36 @@ describe("PipelineConsole — queued placeholder fallback", () => {
       screen.queryByText(/Obtained Jenkinsfile from git/),
     ).not.toBeInTheDocument();
   });
+});
+
+it("passes the expand failed steps preference to the steps poller", async () => {
+  (useStepsPoller as any).mockReturnValue({
+    complete: true,
+    tailLogs: false,
+    scrollToTail: () => {},
+    startTailingLogs: () => {},
+    stopTailingLogs: () => {},
+    openStage: null,
+    openStageSteps: [],
+    stepBuffers: new Map(),
+    expandedSteps: [],
+    stages: [],
+    handleStageSelect: () => {},
+    onStepToggle: () => {},
+    fetchLogText: async () => ({ lines: [], startByte: 0, endByte: 0 }),
+    fetchExceptionText: async () => ({ lines: [], startByte: 0, endByte: 0 }),
+    loading: false,
+  });
+
+  await act(async () => {
+    render(
+      <FilterProvider>
+        <PipelineConsole />
+      </FilterProvider>,
+    );
+  });
+
+  expect(useStepsPoller).toHaveBeenCalledWith(
+    expect.objectContaining({ expandFailedSteps: false }),
+  );
 });

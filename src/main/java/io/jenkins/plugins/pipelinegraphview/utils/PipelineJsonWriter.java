@@ -35,7 +35,15 @@ public final class PipelineJsonWriter {
      * waiting on. See {@link InputPermissions}.
      */
     public static void writeWithInputPermissions(Object data, WorkflowRun run, OutputStream out) {
-        Map<String, InputPermissions> permissions = InputPermissions.forCurrentUser(run);
+        writeWithInputPermissions(data, InputPermissions.forCurrentUser(run), out);
+    }
+
+    /**
+     * Writes a run's graph or steps with permissions already worked out, for a caller that also
+     * uses them elsewhere in the response, such as in an ETag.
+     */
+    public static void writeWithInputPermissions(
+            Object data, Map<String, InputPermissions> permissions, OutputStream out) {
         if (permissions.isEmpty()) {
             write(data, out);
             return;

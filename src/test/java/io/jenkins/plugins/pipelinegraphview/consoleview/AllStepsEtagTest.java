@@ -1,5 +1,6 @@
 package io.jenkins.plugins.pipelinegraphview.consoleview;
 
+import static org.awaitility.Awaitility.await;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.emptyString;
@@ -16,6 +17,7 @@ import org.htmlunit.util.UrlUtils;
 import org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition;
 import org.jenkinsci.plugins.workflow.job.WorkflowJob;
 import org.jenkinsci.plugins.workflow.job.WorkflowRun;
+import org.jenkinsci.plugins.workflow.support.steps.input.InputAction;
 import org.jenkinsci.plugins.workflow.test.steps.SemaphoreStep;
 import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.Issue;
@@ -140,6 +142,42 @@ class AllStepsEtagTest {
         }
 
         SemaphoreStep.success("wait/1", null);
+        j.waitForCompletion(run);
+    }
+
+    // An admin can change a user's permissions while the run waits at an input. The graph doesn't
+    // change, but canProceed in the response does, so the old ETag must not get a 304.
+    @Test
+    void inputPermissionChangeChangesEtag(JenkinsRule j) throws Exception {
+        j.jenkins.setSecurityRealm(j.createDummySecurityRealm());
+        j.jenkins.setAuthorizationStrategy(new MockAuthorizationStrategy()
+                .grant(Jenkins.READ, Item.READ, Item.BUILD)
+                .everywhere()
+                .to("bob"));
+        WorkflowJob job = j.createProject(WorkflowJob.class, "etag_input_permissions");
+        job.setDefinition(new CpsFlowDefinition("stage('A') { input id: 'Approve', message: 'Approve?' }", true));
+        WorkflowRun run = job.scheduleBuild2(0).waitForStart();
+        await().until(() -> run.getAction(InputAction.class) != null
+                && run.getAction(InputAction.class).getExecutions().size() == 1);
+
+        try (var bob = j.createWebClient().login("bob")) {
+            WebResponse before = getAllSteps(bob, j, run, null);
+            assertThat(before.getContentAsString(), containsString("\"canProceed\":true"));
+            String etag = before.getResponseHeaderValue("ETag");
+            assertThat(etag, notNullValue());
+
+            j.jenkins.setAuthorizationStrategy(new MockAuthorizationStrategy()
+                    .grant(Jenkins.READ, Item.READ)
+                    .everywhere()
+                    .to("bob"));
+
+            WebResponse after = getAllSteps(bob, j, run, etag);
+            assertThat(after.getStatusCode(), equalTo(200));
+            assertThat(after.getContentAsString(), containsString("\"canProceed\":false"));
+            assertThat(after.getResponseHeaderValue("ETag"), not(equalTo(etag)));
+        }
+
+        run.getAction(InputAction.class).getExecution("Approve").proceed(null);
         j.waitForCompletion(run);
     }
 

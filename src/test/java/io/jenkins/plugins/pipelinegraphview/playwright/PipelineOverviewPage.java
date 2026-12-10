@@ -1,6 +1,7 @@
 package io.jenkins.plugins.pipelinegraphview.playwright;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -243,6 +244,19 @@ public class PipelineOverviewPage extends JenkinsPage<PipelineOverviewPage> {
 
     public PipelineOverviewPage scrollToText(String text) {
         logs.scrollToText(text);
+        return this;
+    }
+
+    public PipelineOverviewPage logHasLinkStartingWith(String href) {
+        assertThat(page.locator("#stage-view-pane .console-text a[href^='" + href + "']"))
+                .isVisible();
+        return this;
+    }
+
+    public PipelineOverviewPage pageDoesNotScrollHorizontally() {
+        Object overflow =
+                page.evaluate("() => document.documentElement.scrollWidth - document.documentElement.clientWidth");
+        assertEquals(0, ((Number) overflow).intValue(), "Page is wider than the viewport");
         return this;
     }
 

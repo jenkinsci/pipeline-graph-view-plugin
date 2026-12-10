@@ -124,6 +124,12 @@
   min-width: 0;
   text-indent: 0;
   overflow-wrap: anywhere;
+
+  // Jenkins styles links with `overflow-wrap: break-word`, which still sizes a
+  // long URL as one unbreakable word and widens the whole page.
+  a {
+    overflow-wrap: inherit;
+  }
 }
 
 pre.console-output-line {

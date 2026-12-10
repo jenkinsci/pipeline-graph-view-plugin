@@ -44,7 +44,7 @@ class PipelineGraphViewNestedTest {
                 .goTo()
                 .hasBuilds(1)
                 .nthBuild(0)
-                .hasStages(4, "Checkout", "Test", "A1", "A2" /* counter */)
+                .hasStages(3, "A", "B", "C")
                 .hasStagesInBuildsList(1, "Parallel")
                 .goToBuild()
                 .hasStagesInGraph(6, /*A*/ "Checkout", "A1", "A2", /*B*/ "Build", "B1", "B2")

@@ -210,7 +210,7 @@ export default function SplitView(props: SplitViewNewProps) {
           />
         </div>
       )}
-      <div>{mainPanel}</div>
+      <div className="pgv-split-view__main-panel">{mainPanel}</div>
     </div>
   );
 }

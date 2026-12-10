@@ -55,6 +55,17 @@ describe("SplitView", () => {
     expect(
       document.querySelector(".pgv-split-view__side-panel"),
     ).toBeInTheDocument();
+    expect(
+      document.querySelector(".pgv-split-view__main-panel"),
+    ).toBeInTheDocument();
+  });
+
+  it("wraps the main panel in pgv-split-view__main-panel even without a side panel", () => {
+    render(<Layout showSidePanel={false} />);
+
+    const mainPanel = document.querySelector(".pgv-split-view__main-panel");
+    expect(mainPanel).toBeInTheDocument();
+    expect(mainPanel).toContainElement(screen.getByRole("button"));
   });
 
   it.each([

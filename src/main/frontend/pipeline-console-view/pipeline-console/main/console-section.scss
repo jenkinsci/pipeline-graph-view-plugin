@@ -1,4 +1,5 @@
 .pgv-console-section {
+  min-width: 0;
   border-left: 2px solid
     color-mix(in srgb, var(--text-color-secondary) 20%, transparent);
   margin-left: 0.25rem;
@@ -51,6 +52,8 @@
 }
 
 .pgv-console-section__title {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-weight: var(--font-bold-weight);
   color: var(--text-color);
 }

@@ -45,10 +45,15 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  min-width: 0;
 
   &--vertical {
     display: grid;
   }
+}
+
+.pgv-split-view__main-panel {
+  min-width: 0;
 }
 
 .pgv-split-view__divider {

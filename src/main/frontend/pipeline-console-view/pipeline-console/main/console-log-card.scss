@@ -1,5 +1,6 @@
 .pgv-step-detail-group {
   position: relative;
+  min-width: 0;
 
   // Increase z-index of cards so that their focus glow is visible
   &:hover {
@@ -26,6 +27,7 @@
     align-items: center;
     justify-content: stretch;
     gap: 1rem;
+    min-width: 0;
     text-decoration: none;
     color: var(--text-color);
     min-height: 2.375rem;
@@ -123,7 +125,12 @@
 .console-text {
   min-width: 0;
   text-indent: 0;
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
+
+  a {
+    overflow-wrap: anywhere;
+  }
 }
 
 pre.console-output-line {

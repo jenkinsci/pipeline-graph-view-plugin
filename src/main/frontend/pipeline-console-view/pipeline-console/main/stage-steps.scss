@@ -1,6 +1,7 @@
 .pgv-stage-steps {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   gap: 0.375rem;
   background: var(--card-background);
   border: var(--jenkins-border);

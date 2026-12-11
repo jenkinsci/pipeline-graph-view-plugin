@@ -5,11 +5,14 @@ interface PipelineGraphViewPreferences {
   setShowNames: (val: boolean) => void;
   showDurations: boolean;
   setShowDurations: (val: boolean) => void;
+  expandFailedSteps: boolean;
+  setExpandFailedSteps: (val: boolean) => void;
 }
 
 const defaultPreferences = {
   showNames: false,
   showDurations: false,
+  expandFailedSteps: true,
 };
 
 const UserPreferencesContext = createContext<
@@ -59,6 +62,7 @@ export const UserPreferencesProvider = ({
 }) => {
   const stageNamesKey = makeKey("stageNames");
   const stageDurationsKey = makeKey("stageDurations");
+  const expandFailedStepsKey = makeKey("expandFailedSteps");
 
   const [showNames, setShowNames] = useState<boolean>(
     loadFromLocalStorage(
@@ -76,6 +80,13 @@ export const UserPreferencesProvider = ({
     ),
   );
 
+  const [expandFailedSteps, setExpandFailedSteps] = useState<boolean>(
+    loadFromLocalStorage(
+      expandFailedStepsKey,
+      defaultPreferences.expandFailedSteps,
+    ),
+  );
+
   const persistShowNames = (val: boolean) => {
     window.localStorage.setItem(stageNamesKey, String(val));
     setShowNames(val);
@@ -86,6 +97,11 @@ export const UserPreferencesProvider = ({
     setShowDurations(val);
   };
 
+  const persistExpandFailedSteps = (val: boolean) => {
+    window.localStorage.setItem(expandFailedStepsKey, String(val));
+    setExpandFailedSteps(val);
+  };
+
   return (
     <UserPreferencesContext.Provider
       value={{
@@ -93,6 +109,8 @@ export const UserPreferencesProvider = ({
         setShowNames: persistShowNames,
         showDurations,
         setShowDurations: persistShowDurations,
+        expandFailedSteps,
+        setExpandFailedSteps: persistExpandFailedSteps,
       }}
     >
       {children}

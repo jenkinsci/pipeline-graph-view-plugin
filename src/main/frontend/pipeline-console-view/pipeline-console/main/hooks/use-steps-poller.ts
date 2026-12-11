@@ -150,6 +150,17 @@ function getDefaultSelectedStep(steps: StepInfo[], runIsComplete: boolean) {
   return selectedStep;
 }
 
+function isFailedStep(step: StepInfo) {
+  switch (step.state.toLowerCase() as Result) {
+    case Result.unstable:
+    case Result.failure:
+    case Result.aborted:
+      return true;
+    default:
+      return false;
+  }
+}
+
 async function fetchStepLogDetail(
   stepBuffers: Map<string, StepLogBufferInfo>,
   stepId: string,
@@ -181,6 +192,7 @@ export function useStepsPoller({
   previousRunPath,
   currentRunStartTime,
   previousRunStartTime,
+  expandFailedSteps = true,
 }: RunPollerProps) {
   const { run, loading } = useRunPoller({
     currentRunPath,
@@ -252,6 +264,8 @@ export function useStepsPoller({
 
   const [expandedSteps, setExpandedSteps] = useState<string[]>([]);
   const collapsedSteps = useRef(new Set<string>());
+  // Failed steps expanded for the user rather than by the user.
+  const autoExpandedFailedSteps = useRef(new Set<string>());
   const tailStep = useRef("");
 
   const [tailLogs, setTailLogs] = useState(true);
@@ -494,8 +508,13 @@ export function useStepsPoller({
     }
     setOpenStageId(defaultStep.stageId);
     if (collapsedSteps.current.has(defaultStep.id)) return;
+    // Users can opt out of having a failed step opened for them.
+    if (!expandFailedSteps && isFailedStep(defaultStep)) return;
     setExpandedSteps((prev) => {
       if (prev.includes(defaultStep.id)) return prev;
+      if (isFailedStep(defaultStep)) {
+        autoExpandedFailedSteps.current.add(defaultStep.id);
+      }
       return [...prev, defaultStep.id];
     });
   }, [
@@ -505,7 +524,16 @@ export function useStepsPoller({
     tailStage,
     stopTailingLogs,
     currentStageIds,
+    expandFailedSteps,
   ]);
+
+  // Collapse the failed steps that were expanded automatically once the user opts out.
+  useEffect(() => {
+    if (expandFailedSteps || autoExpandedFailedSteps.current.size === 0) return;
+    const autoExpanded = new Set(autoExpandedFailedSteps.current);
+    autoExpandedFailedSteps.current.clear();
+    setExpandedSteps((prev) => prev.filter((id) => !autoExpanded.has(id)));
+  }, [expandFailedSteps]);
 
   // Open another stage instead of nothing when the open one goes.
   useEffect(() => {
@@ -537,6 +565,7 @@ export function useStepsPoller({
   const onStepToggle = useCallback(
     (nodeId: string) => {
       stopTailingLogs();
+      autoExpandedFailedSteps.current.delete(nodeId);
       setExpandedSteps((expandedSteps) => {
         if (!expandedSteps.includes(nodeId)) {
           collapsedSteps.current.delete(nodeId);
@@ -551,6 +580,7 @@ export function useStepsPoller({
   );
 
   const expandAllForStage = useCallback((steps: StepInfo[]) => {
+    steps.forEach((step) => autoExpandedFailedSteps.current.delete(step.id));
     setExpandedSteps((prev) => {
       return Array.from(new Set(prev.concat(steps.map((step) => step.id))));
     });
@@ -596,4 +626,6 @@ interface RunPollerProps {
   previousRunPath?: string;
   currentRunStartTime: number;
   previousRunStartTime?: number;
+  /** Whether a failed step picked as the default step is expanded. Defaults to true. */
+  expandFailedSteps?: boolean;
 }

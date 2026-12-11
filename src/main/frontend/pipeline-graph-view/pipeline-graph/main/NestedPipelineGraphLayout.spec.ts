@@ -156,6 +156,94 @@ describe("NestedPipelineGraphLayout", () => {
         shouldMatchSelectiveSnapshot(raw, new Set(["12" as unknown as number]));
       });
     });
+
+    describe("stage groups", () => {
+      const stage = (
+        id: number,
+        name: string,
+        children: StageInfo[] = [],
+      ): StageInfo =>
+        ({ name, id, state: "success", type: "STAGE", children }) as StageInfo;
+      const layout = (stages: StageInfo[], collapsed = false) =>
+        nestedGraphLayout(
+          "job/name/1/",
+          stages,
+          defaultLayout,
+          collapsed,
+          defaultMessages(DEFAULT_LOCALE),
+          true,
+          false,
+        );
+      const nodeX = (graph: ReturnType<typeof layout>, name: string) =>
+        graph.allNodes.find((n) => n.name === name)!.x;
+      const bigLabel = (graph: ReturnType<typeof layout>, name: string) =>
+        graph.bigLabels.find((l) => l.text === name)!;
+
+      // Pipeline from https://github.com/jenkinsci/pipeline-graph-view-plugin/issues/1384
+      const gh1384 = [
+        stage(1, "First stage"),
+        stage(2, "Second stage"),
+        stage(3, "Third stage", [
+          stage(4, "Stage 3.1"),
+          stage(5, "Stage 3.2"),
+          stage(6, "Stage 3.3"),
+        ]),
+        stage(7, "Fourth stage"),
+      ];
+
+      it("should span the stages nested in an expanded stage", () => {
+        const graph = layout(gh1384);
+        expect(graph.stageGroups).toEqual([
+          {
+            key: "g_n_3",
+            startX: nodeX(graph, "Stage 3.1"),
+            endX: nodeX(graph, "Stage 3.3"),
+            y: bigLabel(graph, "Third stage").y,
+          },
+        ]);
+      });
+
+      it("should span all levels of nested stages", () => {
+        const graph = layout([
+          stage(1, "Build"),
+          stage(2, "Test", [
+            stage(3, "Unit"),
+            stage(4, "Integration", [stage(5, "Database"), stage(6, "API")]),
+          ]),
+        ]);
+        expect(graph.stageGroups).toEqual([
+          {
+            key: "g_n_2",
+            startX: nodeX(graph, "Unit"),
+            endX: nodeX(graph, "API"),
+            y: bigLabel(graph, "Test").y,
+          },
+          {
+            key: "g_n_4",
+            startX: nodeX(graph, "Database"),
+            endX: nodeX(graph, "API"),
+            y: bigLabel(graph, "Integration").y,
+          },
+        ]);
+      });
+
+      it("should not group a single nested stage", () => {
+        const graph = layout([
+          stage(1, "Wrapper", [stage(2, "Only child")]),
+          stage(3, "Next"),
+        ]);
+        expect(graph.stageGroups).toEqual([]);
+      });
+
+      it("should not group a collapsed stage", () => {
+        const graph = layout(collapseSelectiveStages(gh1384, new Set([3])));
+        expect(graph.stageGroups).toEqual([]);
+      });
+
+      it("should not group stages in the collapsed layout", () => {
+        expect(layout(gh1384, true).stageGroups).toEqual([]);
+      });
+    });
   });
 });
 

@@ -41,7 +41,8 @@ function CollapseBadge({
 }) {
   const messages = useContext(I18NContext);
   const childCount = getChildCount(stage);
-  if (childCount <= 0) return null;
+  // Read-only graphs (such as the job page summary) do not offer toggling.
+  if (childCount <= 0 || !onToggleCollapse) return null;
 
   const handleClick = (e: MouseEvent) => {
     e.stopPropagation();

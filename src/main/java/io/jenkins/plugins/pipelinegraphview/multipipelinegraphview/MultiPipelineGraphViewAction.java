@@ -5,6 +5,7 @@ import hudson.model.Item;
 import hudson.security.Permission;
 import hudson.util.RunList;
 import io.jenkins.plugins.pipelinegraphview.PipelineGraphViewConfiguration;
+import io.jenkins.plugins.pipelinegraphview.PipelineGraphViewUserProperty;
 import io.jenkins.plugins.pipelinegraphview.utils.PipelineGraphViewCache;
 import io.jenkins.plugins.pipelinegraphview.utils.PipelineJsonWriter;
 import jakarta.servlet.ServletException;
@@ -64,12 +65,12 @@ public class MultiPipelineGraphViewAction implements Action, IconSpec {
 
     @SuppressWarnings("unused")
     public boolean isShowStageNames() {
-        return PipelineGraphViewConfiguration.get().isShowStageNames();
+        return PipelineGraphViewUserProperty.showStageNamesForCurrentUser();
     }
 
     @SuppressWarnings("unused")
     public boolean isShowStageDurations() {
-        return PipelineGraphViewConfiguration.get().isShowStageDurations();
+        return PipelineGraphViewUserProperty.showStageDurationsForCurrentUser();
     }
 
     @GET

@@ -5,7 +5,8 @@
          xmlns:d="jelly:define"
          xmlns:st="jelly:stapler"
          xmlns:t="/lib/hudson"
-         xmlns:dd="/lib/layout/dropdowns">
+         xmlns:dd="/lib/layout/dropdowns"
+         xmlns:pgv="/components">
     <l:userExperimentalFlag var="newBuildPage" flagClassName="jenkins.model.experimentalflags.NewBuildPageUserExperimentalFlag" />
 
     <j:choose>
@@ -181,6 +182,8 @@
                     <template data-module="permissions"
                               data-permission-configure="${configPermission}"
                     />
+
+                    <pgv:user-preferences />
 
                     <div id="console-pipeline-root" data-current-run-path="${rootURL + '/' + it.buildUrl}"
                          data-graph-cache-version="${it.graphCacheVersion}"

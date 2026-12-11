@@ -29,6 +29,8 @@
                   data-permission-configure="${configPermission}"
         />
 
+        <pgv:user-preferences />
+
         <div id="console-pipeline-root" data-current-run-path="${rootURL + '/' + it.buildUrl}"
                        data-graph-cache-version="${it.graphCacheVersion}"
                        data-previous-run-path="${it.previousBuildUrl != null ? rootURL + '/' + it.previousBuildUrl : null}"

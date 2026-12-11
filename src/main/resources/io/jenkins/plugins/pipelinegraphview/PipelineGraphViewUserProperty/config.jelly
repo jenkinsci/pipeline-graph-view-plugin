@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form">
+  <f:entry>
+    <f:checkbox field="showStageNames" title="${%showStageNames}"
+                default="${descriptor.globalConfiguration.showStageNames}" />
+  </f:entry>
+  <f:entry>
+    <f:checkbox field="showStageDurations" title="${%showStageDurations}"
+                default="${descriptor.globalConfiguration.showStageDurations}" />
+  </f:entry>
+</j:jelly>

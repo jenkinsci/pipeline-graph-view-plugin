@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?jelly escape-by-default='true'?>
+<!--
+  Default graph view preferences for the current user, read by UserPreferencesProvider.
+  Values saved in the browser still take priority over these.
+-->
+<j:jelly xmlns:j="jelly:core">
+  <j:set var="pgvUserPreferences"
+         value="${app.getDescriptorByName('io.jenkins.plugins.pipelinegraphview.PipelineGraphViewUserProperty')}" />
+  <template data-module="user-preferences"
+            data-preference-show-stage-names="${pgvUserPreferences.showStageNamesForCurrentUser}"
+            data-preference-show-stage-durations="${pgvUserPreferences.showStageDurationsForCurrentUser}"/>
+</j:jelly>

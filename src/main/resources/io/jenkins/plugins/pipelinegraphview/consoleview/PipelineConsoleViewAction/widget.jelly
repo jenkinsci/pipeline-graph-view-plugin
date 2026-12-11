@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?jelly escape-by-default='true'?>
-<j:jelly xmlns:j="jelly:core">
+<j:jelly xmlns:j="jelly:core" xmlns:pgv="/components">
+    <pgv:user-preferences />
     <div class="jenkins-card"
          id="graph"
          data-user-locale="${request2.getLocale().toLanguageTag()}"

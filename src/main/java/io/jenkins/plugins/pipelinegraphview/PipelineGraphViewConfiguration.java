@@ -16,6 +16,7 @@ public class PipelineGraphViewConfiguration extends GlobalConfiguration {
     private boolean showGraphOnJobPage;
     private boolean showStageNames;
     private boolean showStageDurations;
+    private boolean topLevelStagesOnly;
     private boolean showGraphOnBuildPage;
 
     public PipelineGraphViewConfiguration() {
@@ -49,6 +50,16 @@ public class PipelineGraphViewConfiguration extends GlobalConfiguration {
     @DataBoundSetter
     public void setShowStageDurations(boolean showStageDurations) {
         this.showStageDurations = showStageDurations;
+        save();
+    }
+
+    public boolean isTopLevelStagesOnly() {
+        return topLevelStagesOnly;
+    }
+
+    @DataBoundSetter
+    public void setTopLevelStagesOnly(boolean topLevelStagesOnly) {
+        this.topLevelStagesOnly = topLevelStagesOnly;
         save();
     }
 

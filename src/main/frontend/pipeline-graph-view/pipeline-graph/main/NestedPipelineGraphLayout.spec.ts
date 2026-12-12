@@ -20,6 +20,7 @@
 import { DEFAULT_LOCALE } from "../../../common/i18n/index.ts";
 import { defaultMessages } from "../../../common/i18n/messages.ts";
 import {
+  DEFAULT_MAX_COLUMNS_WHEN_COLLAPSED,
   nestedGraphLayout,
   removeFalseOptionalGraphNodeFlags,
 } from "./NestedPipelineGraphLayout.ts";
@@ -30,6 +31,7 @@ import {
   NodeInfo,
   NodeLabelInfo,
   StageInfo,
+  StageNodeInfo,
 } from "./PipelineGraphModel.tsx";
 import { collapseSelectiveStages } from "./support/useCollapsedStages.ts";
 
@@ -143,6 +145,81 @@ describe("NestedPipelineGraphLayout", () => {
       });
     });
 
+    describe("top-level stages only", () => {
+      const raw =
+        '[{"name":"First","state":"success","id":"155","type":"STAGE","children":[]},{"name":"Parallel 1","state":"success","id":"187","type":"STAGE","children":[{"name":"Branch A","state":"success","id":"193","type":"PARALLEL","children":[]},{"name":"Branch B","state":"success","id":"194","type":"PARALLEL","children":[]}]},{"name":"Parallel 2","state":"success","id":"220","type":"STAGE","children":[{"name":"Branch A","state":"success","id":"222","type":"PARALLEL","children":[]},{"name":"Branch B","state":"success","id":"223","type":"PARALLEL","children":[]}]},{"name":"Parallel 3","state":"success","id":"252","type":"STAGE","children":[{"name":"Branch A","state":"success","id":"254","type":"PARALLEL","children":[]},{"name":"Branch B","state":"success","id":"255","type":"PARALLEL","children":[]}]},{"name":"Last","state":"success","id":"285","type":"STAGE","children":[]}]';
+      const nested =
+        '[{"name":"Outer","state":"unstable","id":"1","type":"STAGE","children":[{"name":"Inner A","state":"success","id":"2","type":"STAGE","children":[]},{"name":"Inner B","state":"unstable","id":"3","type":"STAGE","children":[{"name":"branch 1","state":"success","id":"4","type":"PARALLEL","children":[]},{"name":"branch 2","state":"unstable","id":"5","type":"PARALLEL","children":[]}]}]},{"name":"Parallel","state":"success","id":"6","type":"PARALLEL_BLOCK","children":[{"name":"branch 3","state":"success","id":"7","type":"PARALLEL","children":[]},{"name":"branch 4","state":"success","id":"8","type":"PARALLEL","children":[{"name":"Nested","state":"success","id":"9","type":"STAGE","children":[]}]}]}]';
+
+      it("should render collapsed layout", () => {
+        shouldMatchSnapshot(raw, true, true);
+      });
+      it("should show nested stages and parallel branches by default", () => {
+        expect(collapsedNodeNames(raw, false)).toEqual([
+          "Start",
+          "First",
+          "Branch A",
+          "Branch B",
+          "Branch A",
+          "Branch B",
+          "Branch A",
+          "Branch B",
+          "Last",
+          "End",
+        ]);
+      });
+      it("should show the top-level stage instead of its parallel branches", () => {
+        expect(collapsedNodeNames(raw, true)).toEqual([
+          "Start",
+          "First",
+          "Parallel 1",
+          "Parallel 2",
+          "Parallel 3",
+          "Last",
+          "End",
+        ]);
+      });
+      it("should not show nested stages or branches of a top-level parallel block", () => {
+        expect(collapsedNodeNames(nested, true)).toEqual([
+          "Start",
+          "Outer",
+          "Parallel",
+          "End",
+        ]);
+      });
+      it("should keep the status of the top-level stage", () => {
+        const outer = collapsedNodes(nested, true).find(
+          (node) => node.name === "Outer",
+        );
+        expect(outer?.stage.state).toBe("unstable");
+      });
+      it("should drop nested stages so no collapse badge is shown", () => {
+        const stages = collapseSelectiveStages(
+          JSON.parse(nested) as StageInfo[],
+          new Set(["6" as unknown as number]),
+        );
+        const graph = nestedGraphLayout(
+          "job/name/1/",
+          stages,
+          defaultLayout,
+          true,
+          defaultMessages(DEFAULT_LOCALE),
+          false,
+          true,
+          DEFAULT_MAX_COLUMNS_WHEN_COLLAPSED,
+          true,
+        );
+        for (const node of graph.nodes) {
+          if (node.type !== "stage") continue;
+          expect(node.stage.children).toEqual([]);
+          expect(node.stage.collapsedChildCount).toBeUndefined();
+        }
+        // The input stages are left untouched.
+        expect(stages[0].children).toHaveLength(2);
+        expect(stages[1].collapsedChildCount).toBe(2);
+      });
+    });
+
     describe("selective collapse", () => {
       const raw =
         '[{"name":"Non-Parallel Stage","state":"success","id":"6","type":"STAGE","children":[]},{"name":"Parallel Stage","state":"success","id":"12","type":"STAGE","children":[{"name":"Branch A","state":"success","id":"16","type":"PARALLEL","children":[]},{"name":"Branch B","state":"success","id":"17","type":"PARALLEL","children":[]},{"name":"Branch C","state":"success","id":"18","type":"PARALLEL","children":[{"name":"Nested 1","state":"success","id":"26","type":"STAGE","children":[]},{"name":"Nested 2","state":"success","id":"42","type":"STAGE","children":[]}]}]},{"name":"Skipped stage","state":"skipped","id":"54","type":"STAGE","children":[]}]';
@@ -195,7 +272,11 @@ function trimNodeInfoOnLabel(label: NodeLabelInfo) {
   label.node = { isPlaceholder: label.node.isPlaceholder } as NodeInfo;
 }
 
-function shouldMatchSnapshot(raw: string, collapsed: boolean) {
+function shouldMatchSnapshot(
+  raw: string,
+  collapsed: boolean,
+  topLevelStagesOnly: boolean = false,
+) {
   const stages = JSON.parse(raw) as StageInfo[];
   const graph = nestedGraphLayout(
     "job/name/1/",
@@ -205,9 +286,39 @@ function shouldMatchSnapshot(raw: string, collapsed: boolean) {
     defaultMessages(DEFAULT_LOCALE),
     !collapsed,
     collapsed,
+    DEFAULT_MAX_COLUMNS_WHEN_COLLAPSED,
+    topLevelStagesOnly,
   );
   trimGraph(graph);
   expect(graph).toMatchSnapshot();
+}
+
+function collapsedNodeNames(
+  raw: string,
+  topLevelStagesOnly: boolean,
+): string[] {
+  return collapsedNodes(raw, topLevelStagesOnly, true).map((node) => node.name);
+}
+
+function collapsedNodes(
+  raw: string,
+  topLevelStagesOnly: boolean,
+  includePlaceholders: boolean = false,
+): StageNodeInfo[] {
+  const graph = nestedGraphLayout(
+    "job/name/1/",
+    JSON.parse(raw) as StageInfo[],
+    defaultLayout,
+    true,
+    defaultMessages(DEFAULT_LOCALE),
+    false,
+    true,
+    DEFAULT_MAX_COLUMNS_WHEN_COLLAPSED,
+    topLevelStagesOnly,
+  );
+  return graph.nodes.filter(
+    (node) => includePlaceholders || node.type === "stage",
+  ) as StageNodeInfo[];
 }
 
 function shouldMatchSelectiveSnapshot(raw: string, collapsedIds: Set<number>) {

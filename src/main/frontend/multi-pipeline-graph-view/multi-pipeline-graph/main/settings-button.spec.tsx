@@ -52,5 +52,15 @@ describe("SettingsButton", () => {
     const showDurationsCheckbox = screen.getByLabelText("Show stage duration");
     fireEvent.click(showDurationsCheckbox);
     expect(showDurationsCheckbox).toBeChecked();
+
+    const topLevelStagesOnlyCheckbox = screen.getByLabelText(
+      "Show top-level stages only",
+    );
+    expect(topLevelStagesOnlyCheckbox).not.toBeChecked();
+    fireEvent.click(topLevelStagesOnlyCheckbox);
+    expect(topLevelStagesOnlyCheckbox).toBeChecked();
+    expect(
+      window.localStorage.getItem("pgv-graph-view.topLevelStagesOnly"),
+    ).toBe("true");
   });
 });

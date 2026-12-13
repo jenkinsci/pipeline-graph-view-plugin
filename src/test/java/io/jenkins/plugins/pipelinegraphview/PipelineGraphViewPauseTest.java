@@ -1,6 +1,7 @@
 package io.jenkins.plugins.pipelinegraphview;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -25,6 +26,7 @@ class PipelineGraphViewPauseTest {
     @Test
     @ConfiguredWithCode("configure-appearance.yml")
     void pauseButtonPausesBuild(Page p, JenkinsConfiguredWithCodeRule j) throws Exception {
+        assumeFalse(TestUtils.isNewBuildPage());
         WorkflowRun run = TestUtils.createAndRunJobNoWait(j, "indefiniteWait", "indefiniteWait.jenkinsfile")
                 .waitForStart();
         SemaphoreStep.waitForStart("wait/1", run);
@@ -67,6 +69,7 @@ class PipelineGraphViewPauseTest {
     @Test
     @ConfiguredWithCode("configure-appearance.yml")
     void pauseMenuItemDisappearsWhenBuildFinishes(Page p, JenkinsConfiguredWithCodeRule j) throws Exception {
+        assumeFalse(TestUtils.isNewBuildPage());
         WorkflowRun run = TestUtils.createAndRunJobNoWait(j, "indefiniteWait", "indefiniteWait.jenkinsfile")
                 .waitForStart();
         SemaphoreStep.waitForStart("wait/1", run);

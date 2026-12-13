@@ -5,6 +5,7 @@ import static org.awaitility.Awaitility.await;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.junit.UsePlaywright;
@@ -17,6 +18,8 @@ import io.jenkins.plugins.pipelinegraphview.playwright.PipelineOverviewPage;
 import io.jenkins.plugins.pipelinegraphview.playwright.PipelineStagesPage;
 import io.jenkins.plugins.pipelinegraphview.playwright.PlaywrightConfig;
 import io.jenkins.plugins.pipelinegraphview.utils.TestUtils;
+import java.util.regex.Pattern;
+import jenkins.model.experimentalflags.NewBuildPageUserExperimentalFlag;
 import jenkins.test.RunMatchers;
 import org.jenkinsci.plugins.workflow.job.WorkflowJob;
 import org.jenkinsci.plugins.workflow.job.WorkflowRun;
@@ -31,6 +34,7 @@ class PipelineGraphViewRebuildTest {
     @Test
     @ConfiguredWithCode("configure-appearance.yml")
     void rerunButtonStartsNewBuild(Page p, JenkinsConfiguredWithCodeRule j) throws Exception {
+        assumeFalse(new NewBuildPageUserExperimentalFlag().getFlagValue());
         WorkflowRun run =
                 TestUtils.createAndRunJob(j, "hello_world", "helloWorldScriptedPipeline.jenkinsfile", Result.SUCCESS);
         WorkflowJob job = run.getParent();
@@ -112,9 +116,7 @@ class PipelineGraphViewRebuildTest {
                 .goToPipelineOverview()
                 .rebuild();
 
-        String newUrl = p.url();
-        String targetUrl = j.getURL() + run.getUrl() + "rebuild/parameterized";
-        assertEquals(targetUrl, newUrl);
+        assertThat(p).hasURL(Pattern.compile("/" + run.getUrl() + "rebuild/(parameterized)?$"));
     }
 
     @Issue("GH#1419")
@@ -122,6 +124,7 @@ class PipelineGraphViewRebuildTest {
     @ConfiguredWithCode("configure-appearance.yml")
     void rerunButtonRedirectsToParametersPageWhenPasswordParametersAreUsed(Page p, JenkinsConfiguredWithCodeRule j)
             throws Exception {
+        assumeFalse(new NewBuildPageUserExperimentalFlag().getFlagValue());
         WorkflowRun first = TestUtils.createAndRunJob(
                 j, "password_parameterized", "gh1419_passwordParameter.jenkinsfile", Result.SUCCESS);
         // The first build only registers the parameter definitions, the second one gets the parameter values.

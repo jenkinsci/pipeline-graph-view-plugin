@@ -222,24 +222,35 @@ public class PipelineOverviewPage extends JenkinsPage<PipelineOverviewPage> {
     }
 
     public PipelineOverviewPage replay() {
-        page.click("#pgv-rerun-overflow");
-        page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Replay"))
-                .click();
+        clickRerunAction("Replay");
         return this;
     }
 
     public PipelineOverviewPage rebuild() {
-        page.click("#pgv-rerun-overflow");
-        page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Rebuild"))
-                .click();
+        clickRerunAction("Rebuild");
         return this;
     }
 
     public PipelineOverviewPage restartFromStage() {
-        page.click("#pgv-rerun-overflow");
-        page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Restart from Stage"))
-                .click();
+        clickRerunAction("Restart from Stage");
         return this;
+    }
+
+    private void clickRerunAction(String name) {
+        Locator action = page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName(name));
+        Locator appBarOverflow = page.getByTestId("app-bar-overflow-button");
+        if (appBarOverflow.count() == 0) {
+            page.click("#pgv-rerun-overflow");
+            action.click();
+            return;
+        }
+        if (page.locator(".app-build-bar__controls")
+                        .getByRole(AriaRole.LINK, new Locator.GetByRoleOptions().setName(name))
+                        .count()
+                == 0) {
+            appBarOverflow.click();
+        }
+        action.click();
     }
 
     public PipelineOverviewPage scrollToText(String text) {

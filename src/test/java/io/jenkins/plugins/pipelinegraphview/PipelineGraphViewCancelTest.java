@@ -15,7 +15,6 @@ import io.jenkins.plugins.pipelinegraphview.playwright.PipelineJobPage;
 import io.jenkins.plugins.pipelinegraphview.playwright.PipelineOverviewPage;
 import io.jenkins.plugins.pipelinegraphview.playwright.PlaywrightConfig;
 import io.jenkins.plugins.pipelinegraphview.utils.TestUtils;
-import jenkins.model.experimentalflags.NewBuildPageUserExperimentalFlag;
 import org.jenkinsci.plugins.workflow.job.WorkflowRun;
 import org.jenkinsci.plugins.workflow.test.steps.SemaphoreStep;
 import org.junit.jupiter.api.Test;
@@ -27,7 +26,7 @@ class PipelineGraphViewCancelTest {
     @Test
     @ConfiguredWithCode("configure-appearance.yml")
     void cancelButtonCancelsBuild(Page p, JenkinsConfiguredWithCodeRule j) throws Exception {
-        assumeFalse(new NewBuildPageUserExperimentalFlag().getFlagValue());
+        assumeFalse(TestUtils.isNewBuildPage());
         WorkflowRun run = TestUtils.createAndRunJobNoWait(j, "indefiniteWait", "indefiniteWait.jenkinsfile")
                 .waitForStart();
         SemaphoreStep.waitForStart("wait/1", run);
@@ -52,7 +51,7 @@ class PipelineGraphViewCancelTest {
     @Test
     @ConfiguredWithCode("configure-appearance.yml")
     void cancelButtonDisappears(Page p, JenkinsConfiguredWithCodeRule j) throws Exception {
-        assumeFalse(new NewBuildPageUserExperimentalFlag().getFlagValue());
+        assumeFalse(TestUtils.isNewBuildPage());
         WorkflowRun run = TestUtils.createAndRunJobNoWait(j, "indefiniteWait", "indefiniteWait.jenkinsfile")
                 .waitForStart();
         SemaphoreStep.waitForStart("wait/1", run);

@@ -18,7 +18,6 @@ import io.jenkins.plugins.pipelinegraphview.playwright.PipelineOverviewPage;
 import io.jenkins.plugins.pipelinegraphview.playwright.PipelineStagesPage;
 import io.jenkins.plugins.pipelinegraphview.playwright.PlaywrightConfig;
 import io.jenkins.plugins.pipelinegraphview.utils.TestUtils;
-import jenkins.model.experimentalflags.NewBuildPageUserExperimentalFlag;
 import jenkins.test.RunMatchers;
 import org.jenkinsci.plugins.workflow.job.WorkflowJob;
 import org.jenkinsci.plugins.workflow.job.WorkflowRun;
@@ -33,7 +32,7 @@ class PipelineGraphViewRebuildTest {
     @Test
     @ConfiguredWithCode("configure-appearance.yml")
     void rerunButtonStartsNewBuild(Page p, JenkinsConfiguredWithCodeRule j) throws Exception {
-        assumeFalse(new NewBuildPageUserExperimentalFlag().getFlagValue());
+        assumeFalse(TestUtils.isNewBuildPage());
         WorkflowRun run =
                 TestUtils.createAndRunJob(j, "hello_world", "helloWorldScriptedPipeline.jenkinsfile", Result.SUCCESS);
         WorkflowJob job = run.getParent();
@@ -84,7 +83,7 @@ class PipelineGraphViewRebuildTest {
     @Test
     @ConfiguredWithCode("configure-appearance.yml")
     void replayButtonRedirects(Page p, JenkinsConfiguredWithCodeRule j) throws Exception {
-        assumeFalse(new NewBuildPageUserExperimentalFlag().getFlagValue());
+        assumeFalse(TestUtils.isNewBuildPage());
         WorkflowRun run =
                 TestUtils.createAndRunJob(j, "hello_world", "helloWorldScriptedPipeline.jenkinsfile", Result.SUCCESS);
 
@@ -105,7 +104,7 @@ class PipelineGraphViewRebuildTest {
     @Test
     @ConfiguredWithCode("configure-appearance.yml")
     void rebuildButtonRedirectsForParameterizedJob(Page p, JenkinsConfiguredWithCodeRule j) throws Exception {
-        assumeFalse(new NewBuildPageUserExperimentalFlag().getFlagValue());
+        assumeFalse(TestUtils.isNewBuildPage());
         WorkflowRun run = TestUtils.createAndRunJob(
                 j, "echo_parameterized", "gh330_parameterizedBuild.jenkinsfile", Result.SUCCESS);
 
@@ -127,7 +126,7 @@ class PipelineGraphViewRebuildTest {
     @ConfiguredWithCode("configure-appearance.yml")
     void rerunButtonRedirectsToParametersPageWhenPasswordParametersAreUsed(Page p, JenkinsConfiguredWithCodeRule j)
             throws Exception {
-        assumeFalse(new NewBuildPageUserExperimentalFlag().getFlagValue());
+        assumeFalse(TestUtils.isNewBuildPage());
         WorkflowRun first = TestUtils.createAndRunJob(
                 j, "password_parameterized", "gh1419_passwordParameter.jenkinsfile", Result.SUCCESS);
         // The first build only registers the parameter definitions, the second one gets the parameter values.
@@ -147,7 +146,7 @@ class PipelineGraphViewRebuildTest {
     @Test
     @ConfiguredWithCode("configure-appearance.yml")
     void restartFromStageButtonRedirects(Page p, JenkinsConfiguredWithCodeRule j) throws Exception {
-        assumeFalse(new NewBuildPageUserExperimentalFlag().getFlagValue());
+        assumeFalse(TestUtils.isNewBuildPage());
         WorkflowRun run = TestUtils.createAndRunJob(
                 j, "hello_world", "helloWorldDeclarativePipeline.jenkinsfile", Result.SUCCESS);
 

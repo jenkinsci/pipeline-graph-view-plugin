@@ -46,7 +46,7 @@ export default function SingleRun({
     );
   }
 
-  const { showNames, showDurations } = useUserPreferences();
+  const { showNames, showDurations, topLevelStagesOnly } = useUserPreferences();
 
   const layout: LayoutInfo = useMemo(() => {
     const layout: LayoutInfo = {
@@ -88,7 +88,10 @@ export default function SingleRun({
       </div>
       <PipelineGraph
         currentRunPath={currentRunPath}
-        stages={effectiveStages}
+        // Nested stages are not shown in top-level-only mode, so a stage's
+        // saved collapse state must not change how it looks: use the run's
+        // own stages rather than the collapsed ones.
+        stages={topLevelStagesOnly ? runInfo.stages : effectiveStages}
         layout={layout}
         collapsed
         collapsedStageIds={collapsedStageIds}

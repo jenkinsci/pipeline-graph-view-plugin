@@ -18,7 +18,6 @@ import io.jenkins.plugins.pipelinegraphview.playwright.PipelineOverviewPage;
 import io.jenkins.plugins.pipelinegraphview.playwright.PipelineStagesPage;
 import io.jenkins.plugins.pipelinegraphview.playwright.PlaywrightConfig;
 import io.jenkins.plugins.pipelinegraphview.utils.TestUtils;
-import java.util.regex.Pattern;
 import jenkins.model.experimentalflags.NewBuildPageUserExperimentalFlag;
 import jenkins.test.RunMatchers;
 import org.jenkinsci.plugins.workflow.job.WorkflowJob;
@@ -85,6 +84,7 @@ class PipelineGraphViewRebuildTest {
     @Test
     @ConfiguredWithCode("configure-appearance.yml")
     void replayButtonRedirects(Page p, JenkinsConfiguredWithCodeRule j) throws Exception {
+        assumeFalse(new NewBuildPageUserExperimentalFlag().getFlagValue());
         WorkflowRun run =
                 TestUtils.createAndRunJob(j, "hello_world", "helloWorldScriptedPipeline.jenkinsfile", Result.SUCCESS);
 
@@ -105,6 +105,7 @@ class PipelineGraphViewRebuildTest {
     @Test
     @ConfiguredWithCode("configure-appearance.yml")
     void rebuildButtonRedirectsForParameterizedJob(Page p, JenkinsConfiguredWithCodeRule j) throws Exception {
+        assumeFalse(new NewBuildPageUserExperimentalFlag().getFlagValue());
         WorkflowRun run = TestUtils.createAndRunJob(
                 j, "echo_parameterized", "gh330_parameterizedBuild.jenkinsfile", Result.SUCCESS);
 
@@ -116,7 +117,9 @@ class PipelineGraphViewRebuildTest {
                 .goToPipelineOverview()
                 .rebuild();
 
-        assertThat(p).hasURL(Pattern.compile("/" + run.getUrl() + "rebuild/(parameterized)?$"));
+        String newUrl = p.url();
+        String targetUrl = j.getURL() + run.getUrl() + "rebuild/parameterized";
+        assertEquals(targetUrl, newUrl);
     }
 
     @Issue("GH#1419")
@@ -144,6 +147,7 @@ class PipelineGraphViewRebuildTest {
     @Test
     @ConfiguredWithCode("configure-appearance.yml")
     void restartFromStageButtonRedirects(Page p, JenkinsConfiguredWithCodeRule j) throws Exception {
+        assumeFalse(new NewBuildPageUserExperimentalFlag().getFlagValue());
         WorkflowRun run = TestUtils.createAndRunJob(
                 j, "hello_world", "helloWorldDeclarativePipeline.jenkinsfile", Result.SUCCESS);
 

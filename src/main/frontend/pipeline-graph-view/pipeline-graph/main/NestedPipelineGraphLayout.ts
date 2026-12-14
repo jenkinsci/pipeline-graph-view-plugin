@@ -22,6 +22,7 @@ export function nestedGraphLayout(
   showNames: boolean,
   showDurations: boolean,
   maxColumnsWhenCollapsed: number = DEFAULT_MAX_COLUMNS_WHEN_COLLAPSED,
+  topLevelStagesOnly: boolean = false,
 ): PositionedGraph {
   const graphSpacingX = layout.nodeSpacingH / 4;
   const startEndReducedSpacing = Math.floor(layout.nodeSpacingH * 0.3);
@@ -56,6 +57,7 @@ export function nestedGraphLayout(
       showNames,
       showDurations,
       maxColumnsWhenCollapsed,
+      topLevelStagesOnly,
     );
   } else {
     buildGraphNested(root, stages, layout, false);
@@ -168,9 +170,22 @@ function buildGraphCollapsed(
   showNames: boolean,
   showDurations: boolean,
   maxColumnsWhenCollapsed: number,
+  topLevelStagesOnly: boolean,
 ) {
   const collapsedStages: StageInfo[] = [];
-  collectCollapsedStages(collapsedStages, stages, 0);
+  if (topLevelStagesOnly) {
+    // Nested stages are not shown, so drop them. This also hides the
+    // collapse badge, which would have nothing to collapse here.
+    collapsedStages.push(
+      ...stages.map((stage) => ({
+        ...stage,
+        children: [],
+        collapsedChildCount: undefined,
+      })),
+    );
+  } else {
+    collectCollapsedStages(collapsedStages, stages, 0);
+  }
 
   const breakPoint =
     collapsedStages.length > maxColumnsWhenCollapsed

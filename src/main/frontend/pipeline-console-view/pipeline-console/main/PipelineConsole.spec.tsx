@@ -46,6 +46,8 @@ vi.mock("../../../common/user/user-preferences-provider.tsx", () => ({
     setShowDurations: () => {},
     expandFailedSteps: false,
     setExpandFailedSteps: () => {},
+    topLevelStagesOnly: false,
+    setTopLevelStagesOnly: () => {},
   }),
 }));
 

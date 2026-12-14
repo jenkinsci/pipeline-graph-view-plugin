@@ -9,5 +9,6 @@
          value="${app.getDescriptorByName('io.jenkins.plugins.pipelinegraphview.PipelineGraphViewUserProperty')}" />
   <template data-module="user-preferences"
             data-preference-show-stage-names="${pgvUserPreferences.showStageNamesForCurrentUser}"
-            data-preference-show-stage-durations="${pgvUserPreferences.showStageDurationsForCurrentUser}"/>
+            data-preference-show-stage-durations="${pgvUserPreferences.showStageDurationsForCurrentUser}"
+            data-preference-top-level-stages-only="${pgvUserPreferences.topLevelStagesOnlyForCurrentUser}"/>
 </j:jelly>

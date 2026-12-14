@@ -19,6 +19,7 @@ public class PipelineGraphViewUserProperty extends UserProperty {
 
     private boolean showStageNames;
     private boolean showStageDurations;
+    private boolean topLevelStagesOnly;
 
     @DataBoundConstructor
     public PipelineGraphViewUserProperty() {}
@@ -41,6 +42,15 @@ public class PipelineGraphViewUserProperty extends UserProperty {
         this.showStageDurations = showStageDurations;
     }
 
+    public boolean isTopLevelStagesOnly() {
+        return topLevelStagesOnly;
+    }
+
+    @DataBoundSetter
+    public void setTopLevelStagesOnly(boolean topLevelStagesOnly) {
+        this.topLevelStagesOnly = topLevelStagesOnly;
+    }
+
     @CheckForNull
     private static PipelineGraphViewUserProperty forCurrentUser() {
         User user = User.current();
@@ -61,6 +71,14 @@ public class PipelineGraphViewUserProperty extends UserProperty {
         return property != null
                 ? property.isShowStageDurations()
                 : PipelineGraphViewConfiguration.get().isShowStageDurations();
+    }
+
+    /** Whether only top-level stages are shown by default for the current user, falling back to the global setting. */
+    public static boolean topLevelStagesOnlyForCurrentUser() {
+        PipelineGraphViewUserProperty property = forCurrentUser();
+        return property != null
+                ? property.isTopLevelStagesOnly()
+                : PipelineGraphViewConfiguration.get().isTopLevelStagesOnly();
     }
 
     @Extension
@@ -98,6 +116,11 @@ public class PipelineGraphViewUserProperty extends UserProperty {
         @SuppressWarnings("unused") // used by components/user-preferences.jelly
         public boolean isShowStageDurationsForCurrentUser() {
             return showStageDurationsForCurrentUser();
+        }
+
+        @SuppressWarnings("unused") // used by components/user-preferences.jelly
+        public boolean isTopLevelStagesOnlyForCurrentUser() {
+            return topLevelStagesOnlyForCurrentUser();
         }
     }
 }

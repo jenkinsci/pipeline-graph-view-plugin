@@ -10,4 +10,8 @@
     <f:checkbox field="showStageDurations" title="${%showStageDurations}"
                 default="${descriptor.globalConfiguration.showStageDurations}" />
   </f:entry>
+  <f:entry>
+    <f:checkbox field="topLevelStagesOnly" title="${%topLevelStagesOnly}"
+                default="${descriptor.globalConfiguration.topLevelStagesOnly}" />
+  </f:entry>
 </j:jelly>

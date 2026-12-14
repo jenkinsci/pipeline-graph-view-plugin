@@ -73,6 +73,11 @@ public class MultiPipelineGraphViewAction implements Action, IconSpec {
         return PipelineGraphViewUserProperty.showStageDurationsForCurrentUser();
     }
 
+    @SuppressWarnings("unused")
+    public boolean isTopLevelStagesOnly() {
+        return PipelineGraphViewUserProperty.topLevelStagesOnlyForCurrentUser();
+    }
+
     @GET
     @WebMethod(name = "runs")
     public void getRuns(StaplerRequest2 req, StaplerResponse2 rsp) throws ServletException, IOException {

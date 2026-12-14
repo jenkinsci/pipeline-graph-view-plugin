@@ -10,6 +10,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import jenkins.model.experimentalflags.UserExperimentalFlag;
 import org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition;
 import org.jenkinsci.plugins.workflow.flow.FlowExecution;
 import org.jenkinsci.plugins.workflow.graph.FlowNode;
@@ -135,4 +136,9 @@ public class TestUtils {
     }
 
     public record TimeRange(long startMin, long pauseMin, long totalMin, long startMax, long pauseMax, long totalMax) {}
+
+    public static boolean isNewBuildPage() {
+        return Boolean.TRUE.equals(UserExperimentalFlag.getFlagValueForCurrentUser(
+                "jenkins.model.experimentalflags.NewBuildPageUserExperimentalFlag"));
+    }
 }

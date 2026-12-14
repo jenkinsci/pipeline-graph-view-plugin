@@ -5,11 +5,14 @@ interface PipelineGraphViewPreferences {
   setShowNames: (val: boolean) => void;
   showDurations: boolean;
   setShowDurations: (val: boolean) => void;
+  topLevelStagesOnly: boolean;
+  setTopLevelStagesOnly: (val: boolean) => void;
 }
 
 const defaultPreferences = {
   showNames: false,
   showDurations: false,
+  topLevelStagesOnly: false,
 };
 
 const UserPreferencesContext = createContext<
@@ -59,6 +62,7 @@ export const UserPreferencesProvider = ({
 }) => {
   const stageNamesKey = makeKey("stageNames");
   const stageDurationsKey = makeKey("stageDurations");
+  const topLevelStagesOnlyKey = makeKey("topLevelStagesOnly");
 
   const [showNames, setShowNames] = useState<boolean>(
     loadFromLocalStorage(
@@ -76,6 +80,16 @@ export const UserPreferencesProvider = ({
     ),
   );
 
+  const [topLevelStagesOnly, setTopLevelStagesOnly] = useState<boolean>(
+    loadFromLocalStorage(
+      topLevelStagesOnlyKey,
+      loadFromDOM(
+        "preferenceTopLevelStagesOnly",
+        defaultPreferences.topLevelStagesOnly,
+      ),
+    ),
+  );
+
   const persistShowNames = (val: boolean) => {
     window.localStorage.setItem(stageNamesKey, String(val));
     setShowNames(val);
@@ -86,6 +100,11 @@ export const UserPreferencesProvider = ({
     setShowDurations(val);
   };
 
+  const persistTopLevelStagesOnly = (val: boolean) => {
+    window.localStorage.setItem(topLevelStagesOnlyKey, String(val));
+    setTopLevelStagesOnly(val);
+  };
+
   return (
     <UserPreferencesContext.Provider
       value={{
@@ -93,6 +112,8 @@ export const UserPreferencesProvider = ({
         setShowNames: persistShowNames,
         showDurations,
         setShowDurations: persistShowDurations,
+        topLevelStagesOnly,
+        setTopLevelStagesOnly: persistTopLevelStagesOnly,
       }}
     >
       {children}

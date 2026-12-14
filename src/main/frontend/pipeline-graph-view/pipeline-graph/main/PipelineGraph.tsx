@@ -72,7 +72,7 @@ export function PipelineGraph({
       ...layout,
     };
   }, [layout]);
-  const { showNames, showDurations } = useUserPreferences();
+  const { showNames, showDurations, topLevelStagesOnly } = useUserPreferences();
 
   const messages = useContext(I18NContext);
 
@@ -139,6 +139,7 @@ export function PipelineGraph({
       showNames || !collapsed,
       showDurations,
       maxColumnsWhenCollapsed,
+      topLevelStagesOnly,
     );
   }, [
     currentRunPath,
@@ -149,6 +150,7 @@ export function PipelineGraph({
     showNames,
     showDurations,
     maxColumnsWhenCollapsed,
+    topLevelStagesOnly,
   ]);
 
   const stageIsSelected = useCallback(

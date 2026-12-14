@@ -925,9 +925,15 @@ describe("when tailing is resumed in a stage", () => {
   let stages: MockStage[];
   let steps: { id: string; title: string; stageId: string; state: string }[];
 
-  function setStates(states: Record<string, string>) {
-    stages = stages.map((stage) => ({ ...stage, state: states[stage.id] }));
-    steps = steps.map((step) => ({ ...step, state: states[step.stageId] }));
+  function setStates(
+    stageStates: Record<string, string>,
+    stepStates = stageStates,
+  ) {
+    stages = stages.map((stage) => ({
+      ...stage,
+      state: stageStates[stage.id],
+    }));
+    steps = steps.map((step) => ({ ...step, state: stepStates[step.stageId] }));
     (model.getRunSteps as Mock).mockResolvedValue({ steps });
   }
 
@@ -983,6 +989,43 @@ describe("when tailing is resumed in a stage", () => {
     await waitFor(() => expect(result.current.openStage?.id).toBe("after"));
     expect(result.current.tailLogs).toBe(true);
     expect(result.current.expandedSteps).toContain("after-step");
+    unmount();
+  });
+
+  it("stays on it between steps while it still runs", async () => {
+    const { result, rerender, unmount } = await renderTailing();
+    act(() => result.current.stopTailingLogs());
+    act(() => result.current.handleStageSelect("a"));
+    await waitFor(() => expect(result.current.openStage?.id).toBe("a"));
+    act(() => result.current.startTailingLogs());
+
+    // The stage's last known step is done, but its next step hasn't arrived yet.
+    setStates(
+      { a: "running", b: "running", after: "queued" },
+      { a: "success", b: "running", after: "queued" },
+    );
+    await act(() => result.current.fetchLogText("a-step", TAIL_CONSOLE_LOG));
+    rerender();
+    await new Promise((resolve) => setTimeout(resolve, 150));
+
+    expect(result.current.openStage?.id).toBe("a");
+    expect(result.current.tailLogs).toBe(true);
+    unmount();
+  });
+
+  it("stops tailing in a finished stage that a stale step reports running", async () => {
+    setStates(
+      { a: "success", b: "running", after: "queued" },
+      { a: "running", b: "running", after: "queued" },
+    );
+    const { result, unmount } = await renderTailing();
+    act(() => result.current.handleStageSelect("a"));
+    await waitFor(() => expect(result.current.openStage?.id).toBe("a"));
+    await act(() => result.current.fetchLogText("a-step", TAIL_CONSOLE_LOG));
+    setStates({ a: "success", b: "running", after: "queued" });
+
+    await waitFor(() => expect(result.current.tailLogs).toBe(false));
+    expect(result.current.openStage?.id).toBe("a");
     unmount();
   });
 

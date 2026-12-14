@@ -256,6 +256,8 @@ export function useStepsPoller({
 
   const [tailLogs, setTailLogs] = useState(true);
   const [tailStage, setTailStage] = useState("");
+  // The tailStage last seen running, to tell a stage finishing under tailing from one opened after it finished.
+  const tailedStageRan = useRef("");
   // Make the latest tailLogs state available without a re-render.
   const tailLogsRef = useRef(tailLogs);
   const startTailingLogs = useCallback(() => {
@@ -465,6 +467,10 @@ export function useStepsPoller({
   ]);
 
   useEffect(() => {
+    tailedStageRan.current = "";
+  }, [tailStage]);
+
+  useEffect(() => {
     let defaultStep;
     const liveSteps = steps.filter(
       (step) => !goneStageIds.current.has(step.stageId),
@@ -472,13 +478,20 @@ export function useStepsPoller({
     if (tailStage) {
       defaultStep =
         liveSteps.filter((s) => s.stageId === tailStage).pop() || null;
-      if (
+      if (defaultStep?.state === "running") {
+        tailedStageRan.current = tailStage;
+      } else if (
         defaultStep &&
-        defaultStep.state !== "running" &&
         stepBuffersRef.current.get(defaultStep.id)?.stopTailing
       ) {
-        // Tailed in full. Let the user resume tailing in another stage.
-        stopTailingLogs();
+        if (tailedStageRan.current === tailStage) {
+          // The stage finished while being tailed, so follow the run on to whatever runs next.
+          setTailStage("");
+          defaultStep = getDefaultSelectedStep(liveSteps, runIsComplete);
+        } else {
+          // A finished stage was opened and is fully loaded: leave it in place to read.
+          stopTailingLogs();
+        }
       }
     } else {
       defaultStep = getDefaultSelectedStep(liveSteps, runIsComplete);

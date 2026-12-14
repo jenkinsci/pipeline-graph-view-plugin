@@ -914,3 +914,87 @@ it("opens the early console from the URL", async () => {
   await waitFor(() => expect(result.current.showEarlyConsoleText).toBe(true));
   unmount();
 });
+
+describe("when tailing is resumed in a stage", () => {
+  type MockStage = {
+    id: string;
+    name: string;
+    state: string;
+    children: never[];
+  };
+  let stages: MockStage[];
+  let steps: { id: string; title: string; stageId: string; state: string }[];
+
+  function setStates(states: Record<string, string>) {
+    stages = stages.map((stage) => ({ ...stage, state: states[stage.id] }));
+    steps = steps.map((step) => ({ ...step, state: states[step.stageId] }));
+    (model.getRunSteps as Mock).mockResolvedValue({ steps });
+  }
+
+  beforeEach(() => {
+    stages = ["a", "b", "after"].map((id) => ({
+      id,
+      name: id,
+      state: "",
+      children: [],
+    }));
+    steps = ["b", "a", "after"].map((stageId) => ({
+      id: `${stageId}-step`,
+      title: stageId,
+      stageId,
+      state: "",
+    }));
+    setStates({ a: "running", b: "running", after: "queued" });
+    (useRunPoller as Mock).mockImplementation(() => ({
+      run: { stages, complete: false },
+    }));
+  });
+
+  afterEach(() => {
+    (useRunPoller as Mock).mockImplementation(() => ({
+      run: { stages: mockStages, complete: false },
+    }));
+  });
+
+  async function renderTailing() {
+    const hook = renderHook(() =>
+      useStepsPoller({ currentRunPath: "/run/1", currentRunStartTime: 1337 }),
+    );
+    await waitFor(() => expect(hook.result.current.openStage?.id).toBe("b"));
+    return hook;
+  }
+
+  it("keeps tailing the next running stage once it finishes", async () => {
+    const { result, rerender, unmount } = await renderTailing();
+    act(() => result.current.stopTailingLogs());
+    act(() => result.current.handleStageSelect("a"));
+    await waitFor(() => expect(result.current.openStage?.id).toBe("a"));
+    act(() => result.current.startTailingLogs());
+    expect(result.current.tailLogs).toBe(true);
+
+    // Another stage running alongside doesn't take over while "a" runs.
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(result.current.openStage?.id).toBe("a");
+
+    setStates({ a: "success", b: "success", after: "running" });
+    await act(() => result.current.fetchLogText("a-step", TAIL_CONSOLE_LOG));
+    rerender();
+
+    await waitFor(() => expect(result.current.openStage?.id).toBe("after"));
+    expect(result.current.tailLogs).toBe(true);
+    expect(result.current.expandedSteps).toContain("after-step");
+    unmount();
+  });
+
+  it("stops tailing once a finished stage selected while tailing is loaded", async () => {
+    setStates({ a: "success", b: "running", after: "queued" });
+    const { result, unmount } = await renderTailing();
+    act(() => result.current.handleStageSelect("a"));
+    await act(() => result.current.fetchLogText("a-step", TAIL_CONSOLE_LOG));
+    setStates({ a: "success", b: "running", after: "queued" });
+
+    await waitFor(() => expect(result.current.tailLogs).toBe(false));
+    expect(result.current.openStage?.id).toBe("a");
+    unmount();
+  });
+});

@@ -76,19 +76,36 @@ paths:
       description: |
         Returns all steps across all stages in the pipeline run. This endpoint reduces
         the number of API calls needed by providing all step information at once.
+        While the run is in progress the response carries an ETag, so pollers can
+        revalidate with If-None-Match and get 304 until the steps change.
       operationId: getAllSteps
+      parameters:
+        - name: If-None-Match
+          in: header
+          required: false
+          description: ETag from a previous response for the same in-progress run
+          schema:
+            type: string
       responses:
         "200":
           description: All pipeline steps
           headers:
+            ETag:
+              description: |
+                Identifies the steps of an in-progress run as seen by the current user.
+                Absent once the run is complete.
+              schema:
+                type: string
             Cache-Control:
-              description: Cache control header - immutable if complete, no-store if running
+              description: Cache control header - immutable if complete, no-cache if running
               schema:
                 type: string
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/StepListResponse"
+        "304":
+          description: Not modified (ETag match); the run is still in progress and its steps are unchanged
         "500":
           description: Internal server error
           content:

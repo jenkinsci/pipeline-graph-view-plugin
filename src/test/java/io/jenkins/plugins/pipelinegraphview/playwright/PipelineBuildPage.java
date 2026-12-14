@@ -46,9 +46,6 @@ public class PipelineBuildPage extends JenkinsPage<PipelineBuildPage> {
     }
 
     public PipelineOverviewPage goToPipelineOverview() {
-        page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Pipeline Overview"))
-                .click();
-
-        return new PipelineOverviewPage(page, pageUrl, this.buildName).waitForLoaded();
+        return new PipelineOverviewPage(page, pageUrl, this.buildName).goTo();
     }
 }

@@ -183,8 +183,8 @@ public class PipelineConsoleViewAction extends Tab {
         EarlyConsoleText ect = new EarlyConsoleText(run);
         boolean anyLogs = ect.writeHtmlTo(rsp.getOutputStream());
         if (!anyLogs) {
-            rsp.getWriter().write("No early console text found.");
             rsp.setStatus(404);
+            rsp.getOutputStream().write("No early console text found.".getBytes(StandardCharsets.UTF_8));
         }
     }
 

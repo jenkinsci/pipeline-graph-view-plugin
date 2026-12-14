@@ -253,4 +253,20 @@ class PipelineConsoleViewActionTest {
         SemaphoreStep.success("wait/1", null);
         j.assertBuildStatusSuccess(j.waitForCompletion(run));
     }
+
+    @Test
+    void getEarlyConsoleTextReturnsNotFoundWhenEmpty(JenkinsRule j) throws Exception {
+        WorkflowJob job = j.createProject(WorkflowJob.class, "empty-log");
+        job.setDefinition(new CpsFlowDefinition("", true));
+        WorkflowRun run = j.buildAndAssertSuccess(job);
+        java.nio.file.Files.writeString(run.getLogFile().toPath(), "");
+
+        try (var c = j.createWebClient()) {
+            c.getOptions().setThrowExceptionOnFailingStatusCode(false);
+            WebRequest req = new WebRequest(UrlUtils.toUrlSafe(j.getURL() + run.getUrl() + "stages/earlyConsoleText"));
+            WebResponse rsp = c.loadWebResponse(req);
+            assertThat(rsp.getStatusCode(), equalTo(404));
+            assertThat(rsp.getContentAsString(), equalTo("No early console text found."));
+        }
+    }
 }

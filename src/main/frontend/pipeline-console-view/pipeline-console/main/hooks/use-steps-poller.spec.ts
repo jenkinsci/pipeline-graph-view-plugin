@@ -1022,10 +1022,48 @@ describe("when tailing is resumed in a stage", () => {
     act(() => result.current.handleStageSelect("a"));
     await waitFor(() => expect(result.current.openStage?.id).toBe("a"));
     await act(() => result.current.fetchLogText("a-step", TAIL_CONSOLE_LOG));
-    setStates({ a: "success", b: "running", after: "queued" });
+    // A new steps poll, which still has the step running.
+    setStates(
+      { a: "success", b: "running", after: "queued" },
+      { a: "running", b: "running", after: "queued" },
+    );
 
     await waitFor(() => expect(result.current.tailLogs).toBe(false));
     expect(result.current.openStage?.id).toBe("a");
+    unmount();
+  });
+
+  it("follows on from a paused stage that finishes between polls", async () => {
+    setStates({ a: "paused", b: "running", after: "queued" });
+    const { result, rerender, unmount } = await renderTailing();
+    act(() => result.current.handleStageSelect("a"));
+    await waitFor(() => expect(result.current.openStage?.id).toBe("a"));
+
+    setStates({ a: "success", b: "running", after: "queued" });
+    await act(() => result.current.fetchLogText("a-step", TAIL_CONSOLE_LOG));
+    rerender();
+
+    await waitFor(() => expect(result.current.openStage?.id).toBe("b"));
+    expect(result.current.tailLogs).toBe(true);
+    unmount();
+  });
+
+  it("follows on when the log finishes after the last status poll", async () => {
+    const { result, unmount } = await renderTailing();
+    act(() => result.current.handleStageSelect("a"));
+    await waitFor(() => expect(result.current.openStage?.id).toBe("a"));
+    await new Promise((resolve) => setTimeout(resolve, 150));
+
+    // The final statuses arrive, and every later poll is identical.
+    setStates({ a: "success", b: "running", after: "queued" });
+    (model.getRunSteps as Mock).mockResolvedValue({ steps, raw: "stable" });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(result.current.openStage?.id).toBe("a");
+
+    await act(() => result.current.fetchLogText("a-step", TAIL_CONSOLE_LOG));
+
+    await waitFor(() => expect(result.current.openStage?.id).toBe("b"));
+    expect(result.current.tailLogs).toBe(true);
     unmount();
   });
 

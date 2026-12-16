@@ -50,3 +50,17 @@
 .pgv-console-card {
   margin: 0 -0.625rem -0.625rem -0.625rem;
 }
+
+// Fills the card, which already provides the border and spacing
+.jenkins-card__content:has(> .pgv-no-stages-notice) {
+  flex-grow: 1;
+}
+
+.pgv-no-stages-notice {
+  flex-grow: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+}

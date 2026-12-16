@@ -3,7 +3,12 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 
+import { RunStatus } from "../common/RestClient.tsx";
 import { RunStages } from "./app.tsx";
+import {
+  Result,
+  StageInfo,
+} from "./pipeline-graph/main/PipelineGraphModel.tsx";
 
 vi.mock(
   "../pipeline-console-view/pipeline-console/main/ConsoleLogStream.tsx",
@@ -248,5 +253,72 @@ describe("RunStages console fallback", () => {
     expect(
       screen.queryByRole("button", { name: /There’s more to see/ }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("RunStages next to a console", () => {
+  const placeholder = (state: Result): StageInfo => ({
+    name: "System Generated",
+    title: "System Generated",
+    state,
+    type: "PIPELINE_START",
+    children: [],
+    id: 2,
+    pauseDurationMillis: 0,
+    startTimeMillis: 0,
+    totalDurationMillis: 0,
+    agent: "built-in",
+    url: "",
+    placeholder: true,
+  });
+
+  async function renderNextToConsole(run: RunStatus, loading = false) {
+    await act(async () => {
+      render(
+        <RunStages
+          run={run}
+          loading={loading}
+          currentRunPath={RUN_PATH}
+          normalizedParentJobPath="/jenkins/job/x/"
+          consoleOnPage
+        />,
+      );
+    });
+  }
+
+  it.each([
+    ["no stages", []],
+    ["only the placeholder stage", [placeholder(Result.success)]],
+  ])(
+    "says there are no stages for a finished run with %s",
+    async (_, stages) => {
+      await renderNextToConsole({ complete: true, stages });
+
+      expect(screen.getByText("No stages")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Stages" })).toHaveAttribute(
+        "href",
+        "stages",
+      );
+      expect(
+        screen.queryByTestId("console-log-stream"),
+      ).not.toBeInTheDocument();
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it("says there are no stages yet while the run is in progress", async () => {
+    await renderNextToConsole({
+      complete: false,
+      stages: [placeholder(Result.queued)],
+    });
+
+    expect(screen.getByText("No stages yet")).toBeInTheDocument();
+    expect(screen.queryByTestId("console-log-stream")).not.toBeInTheDocument();
+  });
+
+  it("shows no notice before the stages have loaded", async () => {
+    await renderNextToConsole({ complete: false, stages: [] }, true);
+
+    expect(screen.queryByText(/No stages/)).not.toBeInTheDocument();
   });
 });

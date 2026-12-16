@@ -7,13 +7,17 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
 
 import hudson.model.Result;
+import hudson.model.User;
+import io.jenkins.plugins.pipelinegraphview.PipelineGraphViewConfiguration;
 import io.jenkins.plugins.pipelinegraphview.treescanner.PipelineNodeGraphAdapter;
 import io.jenkins.plugins.pipelinegraphview.utils.FlowNodeWrapper;
 import io.jenkins.plugins.pipelinegraphview.utils.PipelineGraphViewCache;
 import io.jenkins.plugins.pipelinegraphview.utils.TestUtils;
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Level;
+import jenkins.model.experimentalflags.UserExperimentalFlagsProperty;
 import net.sf.json.JSONObject;
 import org.htmlunit.WebRequest;
 import org.htmlunit.WebResponse;
@@ -106,6 +110,30 @@ class PipelineConsoleViewActionTest {
             assertThat(
                     root.getAttribute("data-graph-cache-version"),
                     equalTo(String.valueOf(PipelineGraphViewCache.SCHEMA_VERSION)));
+        }
+    }
+
+    @Test
+    void onlyTheNewBuildPageTellsTheGraphItHasAConsole(JenkinsRule j) throws Exception {
+        j.jenkins.setSecurityRealm(j.createDummySecurityRealm());
+        PipelineGraphViewConfiguration.get().setShowGraphOnBuildPage(true);
+        WorkflowRun run =
+                TestUtils.createAndRunJob(j, "hello_world_scripted", "simpleError.jenkinsfile", Result.FAILURE);
+
+        assertThat(graphOnBuildPage(j, run, true).getAttribute("data-console-on-page"), equalTo("true"));
+        assertThat(graphOnBuildPage(j, run, false).hasAttribute("data-console-on-page"), equalTo(false));
+    }
+
+    private static DomElement graphOnBuildPage(JenkinsRule j, WorkflowRun run, boolean newBuildPage) throws Exception {
+        String id = newBuildPage ? "alice" : "bob";
+        User.getById(id, true)
+                .addProperty(
+                        new UserExperimentalFlagsProperty(Map.of("new-build-page.flag", String.valueOf(newBuildPage))));
+        try (var c = j.createWebClient().login(id)) {
+            c.getOptions().setThrowExceptionOnScriptError(false);
+            DomElement graph = c.getPage(run).getElementById("graph");
+            assertThat(graph, notNullValue());
+            return graph;
         }
     }
 

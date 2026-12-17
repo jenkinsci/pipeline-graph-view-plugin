@@ -109,6 +109,17 @@ async function updateStepBuffer(
   }
 }
 
+function findStage(stages: StageInfo[], id: string): StageInfo | null {
+  for (const stage of stages) {
+    if (String(stage.id) === id) return stage;
+    if (stage.children?.length) {
+      const child = findStage(stage.children, id);
+      if (child) return child;
+    }
+  }
+  return null;
+}
+
 // The graph's start node, which opens the console text from before the first stage.
 const EARLY_CONSOLE_STAGE_ID = "-1";
 
@@ -202,18 +213,8 @@ export function useStepsPoller({
 
   const [openStageId, setOpenStageId] = useState("");
   const openStage = useMemo(() => {
-    const findStage = (stages: StageInfo[]): StageInfo | null => {
-      for (const stage of stages) {
-        if (String(stage.id) === openStageId) return stage;
-        if (stage.children.length > 0) {
-          const result = findStage(stage.children);
-          if (result) return result;
-        }
-      }
-      return null;
-    };
     if (openStageId) {
-      return findStage(run.stages);
+      return findStage(run.stages, openStageId);
     }
     // Default-select the only stage when there's nothing else to show — e.g. a
     // queued `node('label') { }` placeholder hasn't produced any steps yet, so
@@ -256,6 +257,10 @@ export function useStepsPoller({
 
   const [tailLogs, setTailLogs] = useState(true);
   const [tailStage, setTailStage] = useState("");
+  // The tailStage last seen unfinished, to tell a stage finishing under tailing from one opened after it finished.
+  const tailStageSeenUnfinished = useRef("");
+  // The tailed step whose log was last read to the end. The status polls may have stopped changing by then.
+  const [tailStepLogDone, setTailStepLogDone] = useState("");
   // Make the latest tailLogs state available without a re-render.
   const tailLogsRef = useRef(tailLogs);
   const startTailingLogs = useCallback(() => {
@@ -342,14 +347,19 @@ export function useStepsPoller({
 
   const stepBuffersRef = useRef(new Map<string, StepLogBufferInfo>());
   const fetchLogText = useCallback(
-    (stepId: string, startByte: number) =>
-      fetchStepLogDetail(
+    async (stepId: string, startByte: number) => {
+      const stepBuffer = await fetchStepLogDetail(
         stepBuffersRef.current,
         stepId,
         "pending",
         (stepBuffer) =>
           updateStepBuffer(currentRunPath, stepBuffer, stepId, startByte),
-      ),
+      );
+      if (stepBuffer.stopTailing && stepId === tailStep.current) {
+        setTailStepLogDone(stepId);
+      }
+      return stepBuffer;
+    },
     [currentRunPath],
   );
 
@@ -441,17 +451,7 @@ export function useStepsPoller({
 
     // No steps yet (e.g. queued stage) — only honour the URL if `selected`
     // matches a known stage. Otherwise wait for steps to arrive.
-    const findStage = (stages: StageInfo[]): StageInfo | undefined => {
-      for (const stage of stages) {
-        if (String(stage.id) === selected) return stage;
-        if (stage.children?.length) {
-          const child = findStage(stage.children);
-          if (child) return child;
-        }
-      }
-      return undefined;
-    };
-    if (findStage(run.stages)) {
+    if (findStage(run.stages, selected)) {
       parsedURLParams.current = true;
       stopTailingLogs();
       setOpenStageId(selected);
@@ -465,6 +465,10 @@ export function useStepsPoller({
   ]);
 
   useEffect(() => {
+    tailStageSeenUnfinished.current = "";
+  }, [tailStage]);
+
+  useEffect(() => {
     let defaultStep;
     const liveSteps = steps.filter(
       (step) => !goneStageIds.current.has(step.stageId),
@@ -472,13 +476,27 @@ export function useStepsPoller({
     if (tailStage) {
       defaultStep =
         liveSteps.filter((s) => s.stageId === tailStage).pop() || null;
+      // The stage's own state, as its steps can lag behind it, or briefly show none running between two steps.
+      const stageState =
+        findStage(run.stages, tailStage)?.state ?? defaultStep?.state;
       if (
+        stageState === Result.running ||
+        stageState === Result.paused ||
+        stageState === Result.queued
+      ) {
+        tailStageSeenUnfinished.current = tailStage;
+      } else if (
         defaultStep &&
-        defaultStep.state !== "running" &&
         stepBuffersRef.current.get(defaultStep.id)?.stopTailing
       ) {
-        // Tailed in full. Let the user resume tailing in another stage.
-        stopTailingLogs();
+        if (tailStageSeenUnfinished.current === tailStage) {
+          // The stage finished while being tailed, so follow the run on to whatever runs next.
+          setTailStage("");
+          defaultStep = getDefaultSelectedStep(liveSteps, runIsComplete);
+        } else {
+          // A finished stage was opened and is fully loaded: leave it in place to read.
+          stopTailingLogs();
+        }
       }
     } else {
       defaultStep = getDefaultSelectedStep(liveSteps, runIsComplete);
@@ -500,9 +518,11 @@ export function useStepsPoller({
     });
   }, [
     steps,
+    run.stages,
     tailLogs,
     runIsComplete,
     tailStage,
+    tailStepLogDone,
     stopTailingLogs,
     currentStageIds,
   ]);

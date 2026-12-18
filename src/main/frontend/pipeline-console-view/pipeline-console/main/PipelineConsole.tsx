@@ -2,6 +2,7 @@ import "./pipeline-console.scss";
 import "../../../pipeline-graph-view/app.scss";
 import "../../../pipeline-graph-view/pipeline-graph/styles/main.scss";
 
+import Checkbox from "../../../common/components/checkbox.tsx";
 import Dropdown from "../../../common/components/dropdown.tsx";
 import DropdownPortal from "../../../common/components/dropdown-portal.tsx";
 import {
@@ -9,7 +10,12 @@ import {
   DOCUMENT,
   SETTINGS,
 } from "../../../common/components/symbols.tsx";
+import {
+  LocalizedMessageKey,
+  useMessages,
+} from "../../../common/i18n/index.ts";
 import { useUserPermissions } from "../../../common/user/user-permission-provider.tsx";
+import { useUserPreferences } from "../../../common/user/user-preferences-provider.tsx";
 import {
   LayoutInfo,
   Result,
@@ -47,6 +53,8 @@ export default function PipelineConsole() {
     rootElement?.dataset.previousRunStartTime || "0",
   );
 
+  const messages = useMessages();
+  const { expandFailedSteps, setExpandFailedSteps } = useUserPreferences();
   const sidebarRef = useStickyFit();
   const {
     stageViewPosition,
@@ -78,6 +86,7 @@ export default function PipelineConsole() {
     previousRunPath,
     currentRunStartTime,
     previousRunStartTime,
+    expandFailedSteps,
   });
 
   const isOnlyPlaceholderNode = stages.length === 1 && stages[0].placeholder;
@@ -110,6 +119,18 @@ export default function PipelineConsole() {
             ) : (
               <></>
             ),
+            showSplitView ? (
+              <div className={"pgv-dropdown-checkboxes"} key={"step-options"}>
+                <Checkbox
+                  label={messages.format(LocalizedMessageKey.expandFailedSteps)}
+                  value={expandFailedSteps}
+                  setValue={setExpandFailedSteps}
+                />
+              </div>
+            ) : (
+              <></>
+            ),
+            showSplitView ? "separator" : <></>,
             {
               text: "View as plain text",
               icon: DOCUMENT,

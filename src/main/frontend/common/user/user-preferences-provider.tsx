@@ -5,6 +5,8 @@ interface PipelineGraphViewPreferences {
   setShowNames: (val: boolean) => void;
   showDurations: boolean;
   setShowDurations: (val: boolean) => void;
+  expandFailedSteps: boolean;
+  setExpandFailedSteps: (val: boolean) => void;
   topLevelStagesOnly: boolean;
   setTopLevelStagesOnly: (val: boolean) => void;
 }
@@ -12,6 +14,7 @@ interface PipelineGraphViewPreferences {
 const defaultPreferences = {
   showNames: false,
   showDurations: false,
+  expandFailedSteps: true,
   topLevelStagesOnly: false,
 };
 
@@ -62,6 +65,7 @@ export const UserPreferencesProvider = ({
 }) => {
   const stageNamesKey = makeKey("stageNames");
   const stageDurationsKey = makeKey("stageDurations");
+  const expandFailedStepsKey = makeKey("expandFailedSteps");
   const topLevelStagesOnlyKey = makeKey("topLevelStagesOnly");
 
   const [showNames, setShowNames] = useState<boolean>(
@@ -77,6 +81,13 @@ export const UserPreferencesProvider = ({
         "preferenceShowStageDurations",
         defaultPreferences.showDurations,
       ),
+    ),
+  );
+
+  const [expandFailedSteps, setExpandFailedSteps] = useState<boolean>(
+    loadFromLocalStorage(
+      expandFailedStepsKey,
+      defaultPreferences.expandFailedSteps,
     ),
   );
 
@@ -100,6 +111,11 @@ export const UserPreferencesProvider = ({
     setShowDurations(val);
   };
 
+  const persistExpandFailedSteps = (val: boolean) => {
+    window.localStorage.setItem(expandFailedStepsKey, String(val));
+    setExpandFailedSteps(val);
+  };
+
   const persistTopLevelStagesOnly = (val: boolean) => {
     window.localStorage.setItem(topLevelStagesOnlyKey, String(val));
     setTopLevelStagesOnly(val);
@@ -112,6 +128,8 @@ export const UserPreferencesProvider = ({
         setShowNames: persistShowNames,
         showDurations,
         setShowDurations: persistShowDurations,
+        expandFailedSteps,
+        setExpandFailedSteps: persistExpandFailedSteps,
         topLevelStagesOnly,
         setTopLevelStagesOnly: persistTopLevelStagesOnly,
       }}

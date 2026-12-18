@@ -75,6 +75,118 @@ it("selects default step if URL param is missing", async () => {
   unmount();
 });
 
+describe("when the run has failed", () => {
+  const failedSteps = [
+    { id: "step-1", title: "Step 1", stageId: "stage-1", state: "failure" },
+    { id: "step-2", title: "Step 2", stageId: "stage-2", state: "success" },
+  ];
+
+  beforeEach(() => {
+    (model.getRunSteps as Mock).mockResolvedValue({
+      steps: failedSteps,
+      runIsComplete: true,
+    });
+  });
+
+  it("expands the failed step by default", async () => {
+    const { result, unmount } = renderHook(() =>
+      useStepsPoller({ currentRunPath: "/run/1", currentRunStartTime: 1337 }),
+    );
+
+    await waitFor(() =>
+      expect(result.current.expandedSteps).to.deep.equal(["step-1"]),
+    );
+    expect(result.current.openStage?.id).toBe("stage-1");
+
+    unmount();
+  });
+
+  it("opens the failed stage without expanding the step when opted out", async () => {
+    const { result, unmount } = renderHook(() =>
+      useStepsPoller({
+        currentRunPath: "/run/1",
+        currentRunStartTime: 1337,
+        expandFailedSteps: false,
+      }),
+    );
+
+    await waitFor(() => expect(result.current.openStage?.id).toBe("stage-1"));
+    await waitFor(() => expect(model.getRunSteps).toHaveBeenCalled());
+    expect(result.current.expandedSteps).to.deep.equal([]);
+
+    unmount();
+  });
+
+  it("collapses the automatically expanded step when opted out later", async () => {
+    const { result, rerender, unmount } = renderHook(
+      ({ expandFailedSteps }) =>
+        useStepsPoller({
+          currentRunPath: "/run/1",
+          currentRunStartTime: 1337,
+          expandFailedSteps,
+        }),
+      { initialProps: { expandFailedSteps: true } },
+    );
+
+    await waitFor(() =>
+      expect(result.current.expandedSteps).to.deep.equal(["step-1"]),
+    );
+    act(() => result.current.onStepToggle("step-2"));
+    expect(result.current.expandedSteps).to.deep.equal(["step-1", "step-2"]);
+
+    rerender({ expandFailedSteps: false });
+
+    await waitFor(() =>
+      expect(result.current.expandedSteps).to.deep.equal(["step-2"]),
+    );
+
+    unmount();
+  });
+
+  it("keeps a failed step the user expanded when opted out later", async () => {
+    const { result, rerender, unmount } = renderHook(
+      ({ expandFailedSteps }) =>
+        useStepsPoller({
+          currentRunPath: "/run/1",
+          currentRunStartTime: 1337,
+          expandFailedSteps,
+        }),
+      { initialProps: { expandFailedSteps: true } },
+    );
+
+    await waitFor(() =>
+      expect(result.current.expandedSteps).to.deep.equal(["step-1"]),
+    );
+    // Collapse and expand it again by hand.
+    act(() => result.current.onStepToggle("step-1"));
+    act(() => result.current.onStepToggle("step-1"));
+
+    rerender({ expandFailedSteps: false });
+
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(result.current.expandedSteps).to.deep.equal(["step-1"]);
+
+    unmount();
+  });
+});
+
+it("still expands the running step when failed steps are not expanded", async () => {
+  const { result, unmount } = renderHook(() =>
+    useStepsPoller({
+      currentRunPath: "/run/1",
+      currentRunStartTime: 1337,
+      expandFailedSteps: false,
+    }),
+  );
+
+  await waitFor(() =>
+    expect(result.current.expandedSteps).to.deep.equal(["step-2"]),
+  );
+  expect(result.current.openStage?.id).toBe("stage-2");
+
+  unmount();
+});
+
 it("selects a stage when the user scrolls before the first steps arrive", async () => {
   let resolveSteps: (value: { steps: typeof mockSteps }) => void = () => {};
   (model.getRunSteps as Mock).mockReturnValueOnce(

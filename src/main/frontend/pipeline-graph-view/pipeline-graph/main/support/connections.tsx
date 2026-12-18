@@ -4,6 +4,7 @@ import {
   CompositeConnection,
   ConnectionEdge,
   LayoutInfo,
+  StageGroupInfo,
 } from "../PipelineGraphModel.tsx";
 import { nodeStrokeWidth } from "../support/StatusIcons.tsx";
 
@@ -599,4 +600,31 @@ export class GraphConnections extends Component {
 
     return <>{svgElements}</>;
   }
+}
+
+/**
+ * Draws a bracket from the label of an expanded stage over the stages nested in it, so it's clear what its expander controls.
+ */
+export function StageGroupBrackets({
+  stageGroups,
+  layout,
+}: {
+  stageGroups: Array<StageGroupInfo>;
+  layout: LayoutInfo;
+}) {
+  const { labelOffsetV, nodeRadius } = layout;
+  // The label's bottom is labelOffsetV above its y, so this runs the line through the middle of its text.
+  const lineOffsetV = labelOffsetV + 6;
+  const tickHeight = nodeRadius / 2;
+  return stageGroups.map(({ key, startX, endX, y }) => {
+    const lineY = y - lineOffsetV;
+    return (
+      <path
+        key={key}
+        className="PWGx-pipeline-group-bracket"
+        fill="none"
+        d={`M ${startX} ${lineY + tickHeight} V ${lineY} H ${endX} V ${lineY + tickHeight}`}
+      />
+    );
+  });
 }

@@ -75,30 +75,30 @@ const run: RunInfo = {
 };
 
 function renderSingleRun() {
-  render(
-    <SingleRun
-      run={run}
-      currentJobPath="/job/test/"
-      normalizedParentJobPath="job/test"
-    />,
-  );
+  render(<SingleRun run={run} currentJobPath="/job/test/" />);
   return graphStages.current;
 }
 
+// The summary card picks which stages to collapse in the layout, breadth-first
+// by the space it has (see selectCollapsedStages), so SingleRun hands the run's
+// own stages to the graph in both modes.
 describe("SingleRun", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    // The user collapsed "Deploy" in an earlier session.
+    // A stage collapsed on the Stages page must not change the summary card.
     window.localStorage.setItem("pgv.collapsedStages/job/test", "[1]");
   });
 
-  it("shows a collapsed stage with its children's worst state by default", () => {
+  it("passes the run's own stages to the graph by default", () => {
     preferences.topLevelStagesOnly = false;
 
     const [deploy] = renderSingleRun();
 
-    expect(deploy.children).toEqual([]);
-    expect(deploy.state).toBe(Result.unstable);
+    expect(deploy.children.map((child) => child.name)).toEqual([
+      "Branch A",
+      "Branch B",
+    ]);
+    expect(deploy.state).toBe(Result.running);
   });
 
   it("keeps each stage's own state when showing top-level stages only", () => {

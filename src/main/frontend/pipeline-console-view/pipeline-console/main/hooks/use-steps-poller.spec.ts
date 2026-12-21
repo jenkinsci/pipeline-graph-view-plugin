@@ -333,6 +333,52 @@ it("switches to next stage when current one finishes", async () => {
   unmount();
 });
 
+describe("the step opened for a finished run", () => {
+  const poller = useRunPoller as Mock;
+  const original = poller.getMockImplementation()!;
+
+  afterEach(() => {
+    poller.mockImplementation(original);
+  });
+
+  it.each([
+    [["success", "unstable", "success"], 2],
+    [["unstable", "success", "success"], 1],
+    [["success", "unstable", "unstable"], 2],
+    [["success", "unstable", "failure"], 3],
+    [["success", "failure", "unstable"], 2],
+    [["success", "unstable", "aborted"], 3],
+    [["success", "success"], 2],
+  ])("for steps %j is step %i", async (states, expected) => {
+    const stages = states.map((_, index) => ({
+      id: `stage-${index + 1}`,
+      name: `Stage ${index + 1}`,
+      children: [],
+    }));
+    poller.mockImplementation(() => ({ run: { stages, complete: true } }));
+    (model.getRunSteps as Mock).mockResolvedValue({
+      runIsComplete: true,
+      steps: states.map((state, index) => ({
+        id: `step-${index + 1}`,
+        title: `Step ${index + 1}`,
+        stageId: `stage-${index + 1}`,
+        state,
+      })),
+    });
+
+    const { result, unmount } = renderHook(() =>
+      useStepsPoller({ currentRunPath: "/run/1", currentRunStartTime: 1337 }),
+    );
+
+    await waitFor(() =>
+      expect(result.current.openStage?.id).toBe(`stage-${expected}`),
+    );
+    expect(result.current.expandedSteps).to.deep.equal([`step-${expected}`]);
+
+    unmount();
+  });
+});
+
 describe("when the open stage disappears", () => {
   // A paused step outside every stage is held by a stage that goes away once the step resumes.
   const holderStage = { id: "holder", name: "System Generated", children: [] };

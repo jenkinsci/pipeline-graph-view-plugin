@@ -128,6 +128,7 @@ function getDefaultSelectedStep(steps: StepInfo[], runIsComplete: boolean) {
   if (!steps || steps.length === 0 || !selectedStep) {
     return null;
   }
+  let firstUnstableStep: StepInfo | undefined;
   for (const step of steps) {
     const stepResult = step.state.toLowerCase() as Result;
     const selectedStepResult = selectedStep?.state.toLowerCase() as Result;
@@ -137,18 +138,16 @@ function getDefaultSelectedStep(steps: StepInfo[], runIsComplete: boolean) {
       case Result.paused:
         // Return first running/queued/paused step.
         return step;
-      case Result.unstable:
       case Result.failure:
       case Result.aborted:
-        if (
-          runIsComplete &&
-          selectedStepResult &&
-          stepResult < selectedStepResult
-        ) {
-          // If the run is complete return first unstable/failed/aborted step which has a state worse
-          // than the selectedStep.
-          // E.g. if the first step state is failure we want to return that over a later unstable step.
+        if (runIsComplete) {
           return step;
+        }
+        continue;
+      case Result.unstable:
+        if (runIsComplete) {
+          // A later failed or aborted step still wins.
+          firstUnstableStep ??= step;
         }
         continue;
       default:
@@ -158,7 +157,7 @@ function getDefaultSelectedStep(steps: StepInfo[], runIsComplete: boolean) {
         }
     }
   }
-  return selectedStep;
+  return firstUnstableStep ?? selectedStep;
 }
 
 async function fetchStepLogDetail(

@@ -9,15 +9,14 @@ import hudson.AbortException;
 import hudson.console.AnnotatedLargeText;
 import hudson.model.Action;
 import hudson.model.Queue;
+import hudson.Functions;
 import hudson.model.queue.CauseOfBlockage;
 import io.jenkins.plugins.pipelinegraphview.livestate.LiveGraphRegistry;
 import io.jenkins.plugins.pipelinegraphview.livestate.SkippedStageCache;
 import java.io.IOException;
 import java.io.Writer;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
-import java.util.stream.Collectors;
 import org.apache.commons.io.output.StringBuilderWriter;
 import org.jenkinsci.plugins.pipeline.StageStatus;
 import org.jenkinsci.plugins.pipeline.SyntheticStage;
@@ -436,14 +435,11 @@ public class PipelineNodeUtil {
                     log = exception.getMessage();
                 } else {
                     // If this is not a Jenkins failure exception, then we should print everything.
-                    log = "Found unhandled " + exception.getClass().getName() + " exception:\n";
-                    String message = exception.getMessage();
-                    if (message != null) {
-                        log += message + "\n\t";
-                    }
-                    log += Arrays.stream(exception.getStackTrace())
-                            .map(s -> s.toString())
-                            .collect(Collectors.joining("\n\t"));
+                    // Include the complete exception chain, include underlying causes
+
+                    log = "Found unhandled " + exception.getClass().getName() + " exception:\n"
+                        + Functions.printThrowable(exception);
+
                 }
             }
             return log;

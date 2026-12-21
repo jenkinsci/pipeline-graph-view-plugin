@@ -52,7 +52,7 @@ public class PipelineJobPage extends JenkinsPage<PipelineJobPage> {
 
     private Locator getBuilds() {
         if (isNewJobPage()) {
-            return getBuildsList().locator(".app-temporary-list__item");
+            return getBuildsList().locator(".jenkins-item-list__item, .app-temporary-list__item");
         }
         return getPipelineSection().locator(".pgv-single-run");
     }
@@ -113,7 +113,7 @@ public class PipelineJobPage extends JenkinsPage<PipelineJobPage> {
 
         public PipelineBuildPage goToBuild() {
             Locator link = newJobPage
-                    ? wrapper.locator(".app-temporary-list__item__label")
+                    ? wrapper.locator(".jenkins-item-list__item__label, .app-temporary-list__item__label")
                     : wrapper.getByRole(AriaRole.LINK).nth(0);
             String relativeBuildUrl = link.getAttribute("href");
             String buildName = newJobPage

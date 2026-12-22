@@ -101,20 +101,57 @@ describe("when the run has failed", () => {
     unmount();
   });
 
-  it("opens the failed stage without expanding the step when opted out", async () => {
-    const { result, unmount } = renderHook(() =>
-      useStepsPoller({
-        currentRunPath: "/run/1",
-        currentRunStartTime: 1337,
-        expandFailedSteps: false,
-      }),
-    );
+  it.each(["failure", "unstable", "aborted"])(
+    "opens the %s stage without expanding the step when opted out",
+    async (state) => {
+      (model.getRunSteps as Mock).mockResolvedValue({
+        steps: [{ ...failedSteps[0], state }, failedSteps[1]],
+        runIsComplete: true,
+      });
+      const { result, unmount } = renderHook(() =>
+        useStepsPoller({
+          currentRunPath: "/run/1",
+          currentRunStartTime: 1337,
+          expandFailedSteps: false,
+        }),
+      );
 
-    await waitFor(() => expect(result.current.openStage?.id).toBe("stage-1"));
-    await waitFor(() => expect(model.getRunSteps).toHaveBeenCalled());
-    expect(result.current.expandedSteps).to.deep.equal([]);
+      await waitFor(() => expect(result.current.openStage?.id).toBe("stage-1"));
+      await waitFor(() => expect(model.getRunSteps).toHaveBeenCalled());
+      expect(result.current.expandedSteps).to.deep.equal([]);
 
-    unmount();
+      unmount();
+    },
+  );
+
+  it("opens a failed stage from a link without expanding its step when opted out", async () => {
+    // The steps arrive before the stages, so the link is matched against the steps.
+    (useRunPoller as Mock).mockImplementation(() => ({
+      run: { stages: [], complete: false },
+    }));
+    window.history.pushState({}, "", "/?selected-node=stage-1");
+    try {
+      const { result, unmount } = renderHook(() =>
+        useStepsPoller({
+          currentRunPath: "/run/1",
+          currentRunStartTime: 1337,
+          expandFailedSteps: false,
+        }),
+      );
+
+      // Following a link stops tailing.
+      await waitFor(() => expect(result.current.tailLogs).toBe(false));
+      expect(result.current.openStageSteps.map((s) => s.id)).to.deep.equal([
+        "step-1",
+      ]);
+      expect(result.current.expandedSteps).to.deep.equal([]);
+
+      unmount();
+    } finally {
+      (useRunPoller as Mock).mockImplementation(() => ({
+        run: { stages: mockStages, complete: false },
+      }));
+    }
   });
 
   it("collapses the automatically expanded step when opted out later", async () => {
@@ -160,6 +197,30 @@ describe("when the run has failed", () => {
     // Collapse and expand it again by hand.
     act(() => result.current.onStepToggle("step-1"));
     act(() => result.current.onStepToggle("step-1"));
+
+    rerender({ expandFailedSteps: false });
+
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(result.current.expandedSteps).to.deep.equal(["step-1"]);
+
+    unmount();
+  });
+
+  it("keeps a failed step opened with expand all when opted out later", async () => {
+    const { result, rerender, unmount } = renderHook(
+      ({ expandFailedSteps }) =>
+        useStepsPoller({
+          currentRunPath: "/run/1",
+          currentRunStartTime: 1337,
+          expandFailedSteps,
+        }),
+      { initialProps: { expandFailedSteps: true } },
+    );
+
+    await waitFor(() =>
+      expect(result.current.expandedSteps).to.deep.equal(["step-1"]),
+    );
+    act(() => result.current.expandAllForStage(result.current.openStageSteps));
 
     rerender({ expandFailedSteps: false });
 
@@ -443,6 +504,52 @@ it("switches to next stage when current one finishes", async () => {
   expect(result.current.expandedSteps).toContain("s2");
 
   unmount();
+});
+
+describe("the step opened for a finished run", () => {
+  const poller = useRunPoller as Mock;
+  const original = poller.getMockImplementation()!;
+
+  afterEach(() => {
+    poller.mockImplementation(original);
+  });
+
+  it.each([
+    [["success", "unstable", "success"], 2],
+    [["unstable", "success", "success"], 1],
+    [["success", "unstable", "unstable"], 2],
+    [["success", "unstable", "failure"], 3],
+    [["success", "failure", "unstable"], 2],
+    [["success", "unstable", "aborted"], 3],
+    [["success", "success"], 2],
+  ])("for steps %j is step %i", async (states, expected) => {
+    const stages = states.map((_, index) => ({
+      id: `stage-${index + 1}`,
+      name: `Stage ${index + 1}`,
+      children: [],
+    }));
+    poller.mockImplementation(() => ({ run: { stages, complete: true } }));
+    (model.getRunSteps as Mock).mockResolvedValue({
+      runIsComplete: true,
+      steps: states.map((state, index) => ({
+        id: `step-${index + 1}`,
+        title: `Step ${index + 1}`,
+        stageId: `stage-${index + 1}`,
+        state,
+      })),
+    });
+
+    const { result, unmount } = renderHook(() =>
+      useStepsPoller({ currentRunPath: "/run/1", currentRunStartTime: 1337 }),
+    );
+
+    await waitFor(() =>
+      expect(result.current.openStage?.id).toBe(`stage-${expected}`),
+    );
+    expect(result.current.expandedSteps).to.deep.equal([`step-${expected}`]);
+
+    unmount();
+  });
 });
 
 describe("when the open stage disappears", () => {
@@ -1025,4 +1132,237 @@ it("opens the early console from the URL", async () => {
 
   await waitFor(() => expect(result.current.showEarlyConsoleText).toBe(true));
   unmount();
+});
+
+describe("when tailing is resumed in a stage", () => {
+  type MockStage = {
+    id: string;
+    name: string;
+    state: string;
+    children: never[];
+  };
+  let stages: MockStage[];
+  let steps: { id: string; title: string; stageId: string; state: string }[];
+
+  function setStates(
+    stageStates: Record<string, string>,
+    stepStates = stageStates,
+  ) {
+    stages = stages.map((stage) => ({
+      ...stage,
+      state: stageStates[stage.id],
+    }));
+    steps = steps.map((step) => ({ ...step, state: stepStates[step.stageId] }));
+    (model.getRunSteps as Mock).mockResolvedValue({ steps });
+  }
+
+  beforeEach(() => {
+    stages = ["a", "b", "after"].map((id) => ({
+      id,
+      name: id,
+      state: "",
+      children: [],
+    }));
+    steps = ["b", "a", "after"].map((stageId) => ({
+      id: `${stageId}-step`,
+      title: stageId,
+      stageId,
+      state: "",
+    }));
+    setStates({ a: "running", b: "running", after: "queued" });
+    (useRunPoller as Mock).mockImplementation(() => ({
+      run: { stages, complete: false },
+    }));
+  });
+
+  afterEach(() => {
+    (useRunPoller as Mock).mockImplementation(() => ({
+      run: { stages: mockStages, complete: false },
+    }));
+  });
+
+  async function renderTailing() {
+    const hook = renderHook(() =>
+      useStepsPoller({ currentRunPath: "/run/1", currentRunStartTime: 1337 }),
+    );
+    await waitFor(() => expect(hook.result.current.openStage?.id).toBe("b"));
+    return hook;
+  }
+
+  it("keeps tailing the next running stage once it finishes", async () => {
+    const { result, rerender, unmount } = await renderTailing();
+    act(() => result.current.stopTailingLogs());
+    act(() => result.current.handleStageSelect("a"));
+    await waitFor(() => expect(result.current.openStage?.id).toBe("a"));
+    act(() => result.current.startTailingLogs());
+    expect(result.current.tailLogs).toBe(true);
+
+    // Another stage running alongside doesn't take over while "a" runs.
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(result.current.openStage?.id).toBe("a");
+
+    setStates({ a: "success", b: "success", after: "running" });
+    await act(() => result.current.fetchLogText("a-step", TAIL_CONSOLE_LOG));
+    rerender();
+
+    await waitFor(() => expect(result.current.openStage?.id).toBe("after"));
+    expect(result.current.tailLogs).toBe(true);
+    expect(result.current.expandedSteps).toContain("after-step");
+    unmount();
+  });
+
+  it("stays on it between steps while it still runs", async () => {
+    const { result, rerender, unmount } = await renderTailing();
+    act(() => result.current.stopTailingLogs());
+    act(() => result.current.handleStageSelect("a"));
+    await waitFor(() => expect(result.current.openStage?.id).toBe("a"));
+    act(() => result.current.startTailingLogs());
+
+    // The stage's last known step is done, but its next step hasn't arrived yet.
+    setStates(
+      { a: "running", b: "running", after: "queued" },
+      { a: "success", b: "running", after: "queued" },
+    );
+    await act(() => result.current.fetchLogText("a-step", TAIL_CONSOLE_LOG));
+    rerender();
+    await new Promise((resolve) => setTimeout(resolve, 150));
+
+    expect(result.current.openStage?.id).toBe("a");
+    expect(result.current.tailLogs).toBe(true);
+    unmount();
+  });
+
+  it("stops tailing in a finished stage that a stale step reports running", async () => {
+    setStates(
+      { a: "success", b: "running", after: "queued" },
+      { a: "running", b: "running", after: "queued" },
+    );
+    const { result, unmount } = await renderTailing();
+    act(() => result.current.handleStageSelect("a"));
+    await waitFor(() => expect(result.current.openStage?.id).toBe("a"));
+    await act(() => result.current.fetchLogText("a-step", TAIL_CONSOLE_LOG));
+    // A new steps poll, which still has the step running.
+    setStates(
+      { a: "success", b: "running", after: "queued" },
+      { a: "running", b: "running", after: "queued" },
+    );
+
+    await waitFor(() => expect(result.current.tailLogs).toBe(false));
+    expect(result.current.openStage?.id).toBe("a");
+    unmount();
+  });
+
+  it("follows on from a paused stage that finishes between polls", async () => {
+    setStates({ a: "paused", b: "running", after: "queued" });
+    const { result, rerender, unmount } = await renderTailing();
+    act(() => result.current.handleStageSelect("a"));
+    await waitFor(() => expect(result.current.openStage?.id).toBe("a"));
+
+    setStates({ a: "success", b: "running", after: "queued" });
+    await act(() => result.current.fetchLogText("a-step", TAIL_CONSOLE_LOG));
+    rerender();
+
+    await waitFor(() => expect(result.current.openStage?.id).toBe("b"));
+    expect(result.current.tailLogs).toBe(true);
+    unmount();
+  });
+
+  it("follows on when the log finishes after the last status poll", async () => {
+    const { result, unmount } = await renderTailing();
+    act(() => result.current.handleStageSelect("a"));
+    await waitFor(() => expect(result.current.openStage?.id).toBe("a"));
+    await new Promise((resolve) => setTimeout(resolve, 150));
+
+    // The final statuses arrive, and every later poll is identical.
+    setStates({ a: "success", b: "running", after: "queued" });
+    (model.getRunSteps as Mock).mockResolvedValue({ steps, raw: "stable" });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(result.current.openStage?.id).toBe("a");
+
+    await act(() => result.current.fetchLogText("a-step", TAIL_CONSOLE_LOG));
+
+    await waitFor(() => expect(result.current.openStage?.id).toBe("b"));
+    expect(result.current.tailLogs).toBe(true);
+    unmount();
+  });
+
+  it("follows on from a stage whose last step fails when failed steps are not expanded", async () => {
+    const { result, unmount } = renderHook(() =>
+      useStepsPoller({
+        currentRunPath: "/run/1",
+        currentRunStartTime: 1337,
+        expandFailedSteps: false,
+      }),
+    );
+    await waitFor(() => expect(result.current.openStage?.id).toBe("b"));
+    act(() => result.current.stopTailingLogs());
+    act(() => result.current.handleStageSelect("a"));
+    await waitFor(() => expect(result.current.openStage?.id).toBe("a"));
+    act(() => result.current.startTailingLogs());
+    await new Promise((resolve) => setTimeout(resolve, 150));
+
+    // A new last step fails between two polls, so it stays collapsed and its log is never loaded.
+    setStates({ a: "failure", b: "running", after: "queued" });
+    steps = [
+      ...steps.map((step) =>
+        step.stageId === "a" ? { ...step, state: "success" } : step,
+      ),
+      { id: "a-error", title: "error", stageId: "a", state: "failure" },
+    ];
+    (model.getRunSteps as Mock).mockResolvedValue({ steps });
+
+    await waitFor(() => expect(result.current.openStage?.id).toBe("b"));
+    expect(result.current.tailLogs).toBe(true);
+    expect(result.current.expandedSteps).not.toContain("a-error");
+    unmount();
+  });
+
+  it("waits for the log of an open step that fails before following on when failed steps are not expanded", async () => {
+    const { result, unmount } = renderHook(() =>
+      useStepsPoller({
+        currentRunPath: "/run/1",
+        currentRunStartTime: 1337,
+        expandFailedSteps: false,
+      }),
+    );
+    await waitFor(() => expect(result.current.openStage?.id).toBe("b"));
+    act(() => result.current.stopTailingLogs());
+    act(() => result.current.handleStageSelect("a"));
+    await waitFor(() => expect(result.current.openStage?.id).toBe("a"));
+    act(() => result.current.startTailingLogs());
+    await waitFor(() =>
+      expect(result.current.expandedSteps).toContain("a-step"),
+    );
+    // Part of the running step's log has been read.
+    (model.getConsoleTextOffset as Mock).mockResolvedValueOnce({
+      consoleAnnotator: "",
+      text: "log line\n",
+      startByte: 0,
+      endByte: 100,
+      nodeIsActive: true,
+    });
+    await act(() => result.current.fetchLogText("a-step", TAIL_CONSOLE_LOG));
+
+    // The open step fails and its stage finishes while "b" still runs.
+    setStates({ a: "failure", b: "running", after: "queued" });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(result.current.openStage?.id).toBe("a");
+
+    await act(() => result.current.fetchLogText("a-step", TAIL_CONSOLE_LOG));
+    await waitFor(() => expect(result.current.openStage?.id).toBe("b"));
+    expect(result.current.tailLogs).toBe(true);
+    unmount();
+  });
+
+  it("stops tailing once a finished stage selected while tailing is loaded", async () => {
+    setStates({ a: "success", b: "running", after: "queued" });
+    const { result, unmount } = await renderTailing();
+    act(() => result.current.handleStageSelect("a"));
+    await act(() => result.current.fetchLogText("a-step", TAIL_CONSOLE_LOG));
+    setStates({ a: "success", b: "running", after: "queued" });
+
+    await waitFor(() => expect(result.current.tailLogs).toBe(false));
+    expect(result.current.openStage?.id).toBe("a");
+    unmount();
+  });
 });

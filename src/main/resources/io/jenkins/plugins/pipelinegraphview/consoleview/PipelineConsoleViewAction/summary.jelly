@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?jelly escape-by-default='true'?>
-<j:jelly xmlns:j="jelly:core">
-  <j:if test="${it.showGraphOnBuildPage}">
+<j:jelly xmlns:j="jelly:core" xmlns:l="/lib/layout" xmlns:pgv="/components">
+  <l:userExperimentalFlag var="newBuildPage" flagClassName="jenkins.model.experimentalflags.NewBuildPageUserExperimentalFlag" />
+  <!-- The new build page has the graph in widget.jelly -->
+  <j:if test="${it.showGraphOnBuildPage and !newBuildPage}">
     <!-- workaround floatingBox elements overlapping -->
     <div class="clearfix" />
+    <pgv:user-preferences />
     <div id="graph"
          data-user-locale="${request2.getLocale().toLanguageTag()}"
          data-normalized-parent-job-path="${it.normalizedParentJobPath}"

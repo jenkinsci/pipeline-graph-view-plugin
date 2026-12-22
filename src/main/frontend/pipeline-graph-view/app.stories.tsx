@@ -81,6 +81,20 @@ export const ComplicatedGraph: StoryObj<typeof RunStages> = {
   ),
 };
 
+export const NoStages: StoryObj<typeof RunStages> = {
+  render: () => (
+    <Card height={350}>
+      <RunStages
+        run={{ complete: true, stages: [] }}
+        loading={false}
+        currentRunPath="#"
+        normalizedParentJobPath="storybook-no-stages"
+        consoleOnPage
+      />
+    </Card>
+  ),
+};
+
 function Card({ height, children }: { height?: number; children: ReactNode }) {
   return (
     <div

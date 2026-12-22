@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?jelly escape-by-default='true'?>
-<j:jelly xmlns:j="jelly:core">
+<j:jelly xmlns:j="jelly:core" xmlns:pgv="/components">
+    <pgv:user-preferences />
     <div class="jenkins-card"
          id="graph"
+         data-console-on-page="true"
          data-user-locale="${request2.getLocale().toLanguageTag()}"
          data-normalized-parent-job-path="${it.normalizedParentJobPath}"
          data-current-run-start-time="${it.currentRunStartTime}"

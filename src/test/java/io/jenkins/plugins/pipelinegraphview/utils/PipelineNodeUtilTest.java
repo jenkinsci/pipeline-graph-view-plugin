@@ -12,17 +12,17 @@ import hudson.model.Queue;
 import hudson.model.Result;
 import io.jenkins.plugins.pipelinegraphview.treescanner.PipelineNodeGraphAdapter;
 import java.util.List;
+import org.jenkinsci.plugins.workflow.actions.ErrorAction;
 import org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition;
 import org.jenkinsci.plugins.workflow.flow.FlowExecution;
 import org.jenkinsci.plugins.workflow.graph.FlowNode;
+import org.jenkinsci.plugins.workflow.graphanalysis.DepthFirstScanner;
 import org.jenkinsci.plugins.workflow.job.WorkflowJob;
 import org.jenkinsci.plugins.workflow.job.WorkflowRun;
 import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.Issue;
 import org.jvnet.hudson.test.JenkinsRule;
 import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
-import org.jenkinsci.plugins.workflow.actions.ErrorAction;
-import org.jenkinsci.plugins.workflow.graphanalysis.DepthFirstScanner;
 
 @WithJenkins
 class PipelineNodeUtilTest {
@@ -44,7 +44,7 @@ class PipelineNodeUtilTest {
         // It's a bit dirty, but do this in one to avoid reloading and rerunning the job (as it takes a
         // long time)
         WorkflowRun run = TestUtils.createAndRunJob(
-            j, "githubIssue213_callsUnknownVariable", "callsUnknownVariable.jenkinsfile", Result.FAILURE);
+                j, "githubIssue213_callsUnknownVariable", "callsUnknownVariable.jenkinsfile", Result.FAILURE);
 
         PipelineNodeGraphAdapter builder = new PipelineNodeGraphAdapter(run);
         String stageId = TestUtils.getNodesByDisplayName(run, "failure").get(0).getId();
@@ -52,16 +52,13 @@ class PipelineNodeUtilTest {
         FlowNodeWrapper errorStep = stepNodes.get(1);
         String exceptionText = PipelineNodeUtil.getExceptionText(errorStep.getNode());
 
-        assertThat(
-            exceptionText,
-            startsWith("Found unhandled groovy.lang.MissingPropertyException exception:\n"));
+        assertThat(exceptionText, startsWith("Found unhandled groovy.lang.MissingPropertyException exception:\n"));
 
         assertThat(
-            exceptionText,
-            containsString(
-                "groovy.lang.MissingPropertyException: No such property: undefined for class: groovy.lang.Binding"));
+                exceptionText,
+                containsString(
+                        "groovy.lang.MissingPropertyException: No such property: undefined for class: groovy.lang.Binding"));
     }
-
 
     @Issue("GH#583")
     @Test
@@ -144,8 +141,8 @@ class PipelineNodeUtilTest {
 
     @Issue("GH#1625")
     @Test
-    void chainedExceptionIncludeRootCause(JenkinsRule j) throws Exception{
-        WorkflowJob job=j.jenkins.createProject(WorkflowJob.class, "nestedException");
+    void chainedExceptionIncludeRootCause(JenkinsRule j) throws Exception {
+        WorkflowJob job = j.jenkins.createProject(WorkflowJob.class, "nestedException");
 
         job.setDefinition(new CpsFlowDefinition("""
             node{
@@ -157,79 +154,43 @@ class PipelineNodeUtilTest {
                     )
                 )
             }
-            """,false));
-        WorkflowRun run=j.buildAndAssertStatus(Result.FAILURE,job);
+            """, false));
+        WorkflowRun run = j.buildAndAssertStatus(Result.FAILURE, job);
 
-        FlowExecution execution=run.getExecution();
-        assertNotNull(execution, "Pipeline execution was not created. Build log:\n"+String.join("\n",run.getLog()));
+        FlowExecution execution = run.getExecution();
+        assertNotNull(execution, "Pipeline execution was not created. Build log:\n" + String.join("\n", run.getLog()));
         DepthFirstScanner scanner = new DepthFirstScanner();
         scanner.setup(PipelineNodeUtil.currentHeads(execution));
 
         FlowNode exceptionNode = null;
-        StringBuilder scannedNodes = new StringBuilder();
 
         for (FlowNode candidate : scanner) {
             ErrorAction error = candidate.getAction(ErrorAction.class);
+            if (error == null) {
+                continue;
+            }
 
-            scannedNodes.append("\nNode ID: ")
-                .append(candidate.getId())
-                .append(", Type: ")
-                .append(candidate.getClass().getSimpleName())
-                .append(", Name: ")
-                .append(candidate.getDisplayName());
-
-            if (error != null) {
-                Throwable throwable = error.getError();
-
-                scannedNodes.append("\n  ErrorAction found: ");
-
-                if (throwable != null) {
-
-                    Throwable current=throwable;
-                    scannedNodes.append("ErrorAction cause chain:");
-
-                    while (current != null) {
-                        scannedNodes.append(current.getClass().getName())
-                            .append(": ")
-                            .append(current.getMessage());
-
-                        if (current.getMessage() != null
-                            && current.getMessage().contains("API request failed")) {
-                            exceptionNode = candidate;
-                        }
-
-                        current=current.getCause();
-                    }
-                } else {
-                    scannedNodes.append("null");
+            for (Throwable cause = error.getError(); cause != null; cause = cause.getCause()) {
+                if (cause.getMessage() != null && cause.getMessage().contains("API request failed")) {
+                    exceptionNode = candidate;
+                    break;
                 }
+            }
+            if (exceptionNode != null) {
+                break;
             }
         }
 
-        assertNotNull(
-            exceptionNode,
-            "Expected to find the outer exception.\n"
-                + "Scanned nodes:"
-                + scannedNodes
-                + "\nBuild log:\n"
-                + String.join("\n", run.getLog()));
+        assertNotNull(exceptionNode, "Expected to find the node containing the outer exception.");
 
-        String exceptionText= PipelineNodeUtil.getExceptionText(exceptionNode);
-
+        String exceptionText = PipelineNodeUtil.getExceptionText(exceptionNode);
         assertThat(exceptionText, containsString("API request failed"));
         assertThat(exceptionText, containsString("java.io.IOException"));
         assertThat(exceptionText, containsString("Connection failed"));
         assertThat(exceptionText, containsString("java.net.ConnectException"));
         assertThat(exceptionText, containsString("Connection timed out"));
         assertThat(exceptionText, containsString("Caused:"));
-
-        assertTrue(
-            exceptionText.indexOf("java.net.ConnectException")
-                < exceptionText.indexOf("java.io.IOException"));
-
-        assertTrue(
-            exceptionText.indexOf("java.io.IOException")
-                < exceptionText.indexOf("java.lang.RuntimeException"));
-
+        assertTrue(exceptionText.indexOf("java.net.ConnectException") < exceptionText.indexOf("java.io.IOException"));
+        assertTrue(exceptionText.indexOf("java.io.IOException") < exceptionText.indexOf("java.lang.RuntimeException"));
     }
 }

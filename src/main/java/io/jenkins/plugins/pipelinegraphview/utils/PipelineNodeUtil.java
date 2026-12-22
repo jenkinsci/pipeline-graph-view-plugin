@@ -6,10 +6,10 @@ import edu.umd.cs.findbugs.annotations.NonNull;
 import edu.umd.cs.findbugs.annotations.Nullable;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import hudson.AbortException;
+import hudson.Functions;
 import hudson.console.AnnotatedLargeText;
 import hudson.model.Action;
 import hudson.model.Queue;
-import hudson.Functions;
 import hudson.model.queue.CauseOfBlockage;
 import io.jenkins.plugins.pipelinegraphview.livestate.LiveGraphRegistry;
 import io.jenkins.plugins.pipelinegraphview.livestate.SkippedStageCache;
@@ -438,8 +438,7 @@ public class PipelineNodeUtil {
                     // Include the complete exception chain, include underlying causes
 
                     log = "Found unhandled " + exception.getClass().getName() + " exception:\n"
-                        + Functions.printThrowable(exception);
-
+                            + Functions.printThrowable(exception);
                 }
             }
             return log;

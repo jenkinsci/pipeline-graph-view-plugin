@@ -191,6 +191,8 @@ class PipelineNodeUtilTest {
         assertThat(exceptionText, containsString("Connection timed out"));
         assertThat(exceptionText, containsString("Caused:"));
         assertTrue(exceptionText.indexOf("java.net.ConnectException") < exceptionText.indexOf("java.io.IOException"));
-        assertTrue(exceptionText.indexOf("java.io.IOException") < exceptionText.indexOf("java.lang.RuntimeException"));
+        assertTrue(
+                exceptionText.indexOf("java.io.IOException")
+                        < exceptionText.indexOf("Caused: java.lang.RuntimeException: API request failed"));
     }
 }

@@ -75,6 +75,233 @@ it("selects default step if URL param is missing", async () => {
   unmount();
 });
 
+describe("when the run has failed", () => {
+  const failedSteps = [
+    { id: "step-1", title: "Step 1", stageId: "stage-1", state: "failure" },
+    { id: "step-2", title: "Step 2", stageId: "stage-2", state: "success" },
+  ];
+
+  beforeEach(() => {
+    (model.getRunSteps as Mock).mockResolvedValue({
+      steps: failedSteps,
+      runIsComplete: true,
+    });
+  });
+
+  it("expands the failed step by default", async () => {
+    const { result, unmount } = renderHook(() =>
+      useStepsPoller({ currentRunPath: "/run/1", currentRunStartTime: 1337 }),
+    );
+
+    await waitFor(() =>
+      expect(result.current.expandedSteps).to.deep.equal(["step-1"]),
+    );
+    expect(result.current.openStage?.id).toBe("stage-1");
+
+    unmount();
+  });
+
+  it.each(["failure", "unstable", "aborted"])(
+    "opens the %s stage without expanding the step when opted out",
+    async (state) => {
+      (model.getRunSteps as Mock).mockResolvedValue({
+        steps: [{ ...failedSteps[0], state }, failedSteps[1]],
+        runIsComplete: true,
+      });
+      const { result, unmount } = renderHook(() =>
+        useStepsPoller({
+          currentRunPath: "/run/1",
+          currentRunStartTime: 1337,
+          expandFailedSteps: false,
+        }),
+      );
+
+      await waitFor(() => expect(result.current.openStage?.id).toBe("stage-1"));
+      await waitFor(() => expect(model.getRunSteps).toHaveBeenCalled());
+      expect(result.current.expandedSteps).to.deep.equal([]);
+
+      unmount();
+    },
+  );
+
+  it("opens a failed stage from a link without expanding its step when opted out", async () => {
+    // The steps arrive before the stages, so the link is matched against the steps.
+    (useRunPoller as Mock).mockImplementation(() => ({
+      run: { stages: [], complete: false },
+    }));
+    window.history.pushState({}, "", "/?selected-node=stage-1");
+    try {
+      const { result, unmount } = renderHook(() =>
+        useStepsPoller({
+          currentRunPath: "/run/1",
+          currentRunStartTime: 1337,
+          expandFailedSteps: false,
+        }),
+      );
+
+      // Following a link stops tailing.
+      await waitFor(() => expect(result.current.tailLogs).toBe(false));
+      expect(result.current.openStageSteps.map((s) => s.id)).to.deep.equal([
+        "step-1",
+      ]);
+      expect(result.current.expandedSteps).to.deep.equal([]);
+
+      unmount();
+    } finally {
+      (useRunPoller as Mock).mockImplementation(() => ({
+        run: { stages: mockStages, complete: false },
+      }));
+    }
+  });
+
+  it("collapses a failed step opened from a link when opted out later", async () => {
+    // The steps arrive before the stages, so the link is matched against the steps.
+    (useRunPoller as Mock).mockImplementation(() => ({
+      run: { stages: [], complete: false },
+    }));
+    window.history.pushState({}, "", "/?selected-node=stage-1");
+    try {
+      const { result, rerender, unmount } = renderHook(
+        ({ expandFailedSteps }) =>
+          useStepsPoller({
+            currentRunPath: "/run/1",
+            currentRunStartTime: 1337,
+            expandFailedSteps,
+          }),
+        { initialProps: { expandFailedSteps: true } },
+      );
+
+      await waitFor(() => expect(result.current.tailLogs).toBe(false));
+      await waitFor(() =>
+        expect(result.current.expandedSteps).to.deep.equal(["step-1"]),
+      );
+
+      rerender({ expandFailedSteps: false });
+
+      await waitFor(() =>
+        expect(result.current.expandedSteps).to.deep.equal([]),
+      );
+
+      unmount();
+    } finally {
+      (useRunPoller as Mock).mockImplementation(() => ({
+        run: { stages: mockStages, complete: false },
+      }));
+    }
+  });
+
+  it("collapses the automatically expanded step when opted out later", async () => {
+    const { result, rerender, unmount } = renderHook(
+      ({ expandFailedSteps }) =>
+        useStepsPoller({
+          currentRunPath: "/run/1",
+          currentRunStartTime: 1337,
+          expandFailedSteps,
+        }),
+      { initialProps: { expandFailedSteps: true } },
+    );
+
+    await waitFor(() =>
+      expect(result.current.expandedSteps).to.deep.equal(["step-1"]),
+    );
+    act(() => result.current.onStepToggle("step-2"));
+    expect(result.current.expandedSteps).to.deep.equal(["step-1", "step-2"]);
+
+    rerender({ expandFailedSteps: false });
+
+    await waitFor(() =>
+      expect(result.current.expandedSteps).to.deep.equal(["step-2"]),
+    );
+
+    unmount();
+  });
+
+  it("keeps the default step collapsed after collapse all", async () => {
+    const { result, unmount } = renderHook(() =>
+      useStepsPoller({ currentRunPath: "/run/1", currentRunStartTime: 1337 }),
+    );
+
+    await waitFor(() =>
+      expect(result.current.expandedSteps).to.deep.equal(["step-1"]),
+    );
+    act(() =>
+      result.current.collapseAllForStage(result.current.openStageSteps),
+    );
+
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(result.current.expandedSteps).to.deep.equal([]);
+
+    unmount();
+  });
+
+  it("keeps a failed step the user expanded when opted out later", async () => {
+    const { result, rerender, unmount } = renderHook(
+      ({ expandFailedSteps }) =>
+        useStepsPoller({
+          currentRunPath: "/run/1",
+          currentRunStartTime: 1337,
+          expandFailedSteps,
+        }),
+      { initialProps: { expandFailedSteps: true } },
+    );
+
+    await waitFor(() =>
+      expect(result.current.expandedSteps).to.deep.equal(["step-1"]),
+    );
+    // Collapse and expand it again by hand.
+    act(() => result.current.onStepToggle("step-1"));
+    act(() => result.current.onStepToggle("step-1"));
+
+    rerender({ expandFailedSteps: false });
+
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(result.current.expandedSteps).to.deep.equal(["step-1"]);
+
+    unmount();
+  });
+
+  it("keeps a failed step opened with expand all when opted out later", async () => {
+    const { result, rerender, unmount } = renderHook(
+      ({ expandFailedSteps }) =>
+        useStepsPoller({
+          currentRunPath: "/run/1",
+          currentRunStartTime: 1337,
+          expandFailedSteps,
+        }),
+      { initialProps: { expandFailedSteps: true } },
+    );
+
+    await waitFor(() =>
+      expect(result.current.expandedSteps).to.deep.equal(["step-1"]),
+    );
+    act(() => result.current.expandAllForStage(result.current.openStageSteps));
+
+    rerender({ expandFailedSteps: false });
+
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(result.current.expandedSteps).to.deep.equal(["step-1"]);
+
+    unmount();
+  });
+});
+
+it("still expands the running step when failed steps are not expanded", async () => {
+  const { result, unmount } = renderHook(() =>
+    useStepsPoller({
+      currentRunPath: "/run/1",
+      currentRunStartTime: 1337,
+      expandFailedSteps: false,
+    }),
+  );
+
+  await waitFor(() =>
+    expect(result.current.expandedSteps).to.deep.equal(["step-2"]),
+  );
+  expect(result.current.openStage?.id).toBe("stage-2");
+
+  unmount();
+});
+
 it("selects a stage when the user scrolls before the first steps arrive", async () => {
   let resolveSteps: (value: { steps: typeof mockSteps }) => void = () => {};
   (model.getRunSteps as Mock).mockReturnValueOnce(
@@ -1113,6 +1340,114 @@ describe("when tailing is resumed in a stage", () => {
     unmount();
   });
 
+  it("follows on from a stage whose last step fails when failed steps are not expanded", async () => {
+    const { result, unmount } = renderHook(() =>
+      useStepsPoller({
+        currentRunPath: "/run/1",
+        currentRunStartTime: 1337,
+        expandFailedSteps: false,
+      }),
+    );
+    await waitFor(() => expect(result.current.openStage?.id).toBe("b"));
+    act(() => result.current.stopTailingLogs());
+    act(() => result.current.handleStageSelect("a"));
+    await waitFor(() => expect(result.current.openStage?.id).toBe("a"));
+    act(() => result.current.startTailingLogs());
+    await new Promise((resolve) => setTimeout(resolve, 150));
+
+    // A new last step fails between two polls, so it stays collapsed and its log is never loaded.
+    setStates({ a: "failure", b: "running", after: "queued" });
+    steps = [
+      ...steps.map((step) =>
+        step.stageId === "a" ? { ...step, state: "success" } : step,
+      ),
+      { id: "a-error", title: "error", stageId: "a", state: "failure" },
+    ];
+    (model.getRunSteps as Mock).mockResolvedValue({ steps });
+
+    await waitFor(() => expect(result.current.openStage?.id).toBe("b"));
+    expect(result.current.tailLogs).toBe(true);
+    expect(result.current.expandedSteps).not.toContain("a-error");
+    unmount();
+  });
+
+  it("waits for the log of an open step that fails before following on when failed steps are not expanded", async () => {
+    const { result, unmount } = renderHook(() =>
+      useStepsPoller({
+        currentRunPath: "/run/1",
+        currentRunStartTime: 1337,
+        expandFailedSteps: false,
+      }),
+    );
+    await waitFor(() => expect(result.current.openStage?.id).toBe("b"));
+    act(() => result.current.stopTailingLogs());
+    act(() => result.current.handleStageSelect("a"));
+    await waitFor(() => expect(result.current.openStage?.id).toBe("a"));
+    act(() => result.current.startTailingLogs());
+    await waitFor(() =>
+      expect(result.current.expandedSteps).toContain("a-step"),
+    );
+    // Part of the running step's log has been read.
+    (model.getConsoleTextOffset as Mock).mockResolvedValueOnce({
+      consoleAnnotator: "",
+      text: "log line\n",
+      startByte: 0,
+      endByte: 100,
+      nodeIsActive: true,
+    });
+    await act(() => result.current.fetchLogText("a-step", TAIL_CONSOLE_LOG));
+
+    // The open step fails and its stage finishes while "b" still runs.
+    setStates({ a: "failure", b: "running", after: "queued" });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(result.current.openStage?.id).toBe("a");
+
+    await act(() => result.current.fetchLogText("a-step", TAIL_CONSOLE_LOG));
+    await waitFor(() => expect(result.current.openStage?.id).toBe("b"));
+    expect(result.current.tailLogs).toBe(true);
+    unmount();
+  });
+
+  it("follows on from a failed step collapsed before its log is loaded when failed steps are not expanded", async () => {
+    const { result, unmount } = renderHook(() =>
+      useStepsPoller({
+        currentRunPath: "/run/1",
+        currentRunStartTime: 1337,
+        expandFailedSteps: false,
+      }),
+    );
+    await waitFor(() => expect(result.current.openStage?.id).toBe("b"));
+    act(() => result.current.stopTailingLogs());
+    act(() => result.current.handleStageSelect("a"));
+    await waitFor(() => expect(result.current.openStage?.id).toBe("a"));
+    act(() => result.current.startTailingLogs());
+    await waitFor(() =>
+      expect(result.current.expandedSteps).toContain("a-step"),
+    );
+    // Part of the running step's log has been read.
+    (model.getConsoleTextOffset as Mock).mockResolvedValueOnce({
+      consoleAnnotator: "",
+      text: "log line\n",
+      startByte: 0,
+      endByte: 100,
+      nodeIsActive: true,
+    });
+    await act(() => result.current.fetchLogText("a-step", TAIL_CONSOLE_LOG));
+
+    // The open step fails and its stage finishes while "b" still runs.
+    setStates({ a: "failure", b: "running", after: "queued" });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(result.current.openStage?.id).toBe("a");
+
+    // A collapsed step stops loading its log, so there is nothing left to wait for.
+    act(() =>
+      result.current.collapseAllForStage(result.current.openStageSteps),
+    );
+    await waitFor(() => expect(result.current.openStage?.id).toBe("b"));
+    expect(result.current.tailLogs).toBe(true);
+    unmount();
+  });
+
   it("stops tailing once a finished stage selected while tailing is loaded", async () => {
     setStates({ a: "success", b: "running", after: "queued" });
     const { result, unmount } = await renderTailing();
@@ -1122,6 +1457,25 @@ describe("when tailing is resumed in a stage", () => {
 
     await waitFor(() => expect(result.current.tailLogs).toBe(false));
     expect(result.current.openStage?.id).toBe("a");
+    unmount();
+  });
+
+  it("stops tailing in a finished stage whose last step failed when failed steps are not expanded", async () => {
+    setStates({ a: "failure", b: "running", after: "queued" });
+    const { result, unmount } = renderHook(() =>
+      useStepsPoller({
+        currentRunPath: "/run/1",
+        currentRunStartTime: 1337,
+        expandFailedSteps: false,
+      }),
+    );
+    await waitFor(() => expect(result.current.openStage?.id).toBe("b"));
+    act(() => result.current.handleStageSelect("a"));
+
+    // The failed step stays collapsed, so there is no log to wait for.
+    await waitFor(() => expect(result.current.tailLogs).toBe(false));
+    expect(result.current.openStage?.id).toBe("a");
+    expect(result.current.expandedSteps).not.toContain("a-step");
     unmount();
   });
 });

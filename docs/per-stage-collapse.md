@@ -25,3 +25,7 @@ the pipeline has at least one collapsible stage.
 Your collapsed/expanded choices are saved in the browser's localStorage and
 survive page refreshes. State is shared across views (build page, graph overview)
 for the same job and build number. Each build has its own independent state.
+
+The stage summary on the job page does not use these choices. It shows all
+top-level stages first and then expands nested stages level by level, as far as
+the available width allows, so every user sees the same summary.

@@ -10,6 +10,10 @@ import {
   Result,
   StageInfo,
 } from "./PipelineGraphModel.tsx";
+import {
+  collapseSelectiveStages,
+  collectParentStageIds,
+} from "./support/useCollapsedStages.ts";
 
 export const DEFAULT_MAX_COLUMNS_WHEN_COLLAPSED = 13;
 
@@ -142,25 +146,82 @@ function maxGraphNodeProp(
   return Math.max(node[prop], ...node.children.map((c) => c[prop]));
 }
 
+/**
+ * Whether a stage gets its own column in the collapsed (summary) layout.
+ *
+ * Mirror filtering of old layout:
+ * - Top level: Hide stages that wrap "PARALLEL" stages.
+ * - Top level: Hide "PARALLEL" stages with children.
+ * - Rest: Hide generic "PARALLEL_BLOCK" wrapper.
+ */
+function isShownWhenCollapsed(stage: StageInfo, level: number): boolean {
+  return (
+    (!(stage.children.length > 0 && stage.children[0].type === "PARALLEL") &&
+      !(stage.type === "PARALLEL" && stage.children.length > 0)) ||
+    (level > 1 && stage.type !== "PARALLEL_BLOCK")
+  );
+}
+
 function collectCollapsedStages(
   collapsedStages: StageInfo[],
   stages: StageInfo[],
   level: number,
 ) {
   for (const stage of stages) {
-    if (
-      (!(stage.children.length > 0 && stage.children[0].type === "PARALLEL") &&
-        !(stage.type === "PARALLEL" && stage.children.length > 0)) ||
-      (level > 1 && stage.type !== "PARALLEL_BLOCK")
-    ) {
-      // Mirror filtering of old layout:
-      // - Top level: Hide stages that wrap "PARALLEL" stages.
-      // - Top level: Hide "PARALLEL" stages with children.
-      // - Rest: Hide generic "PARALLEL_BLOCK" wrapper.
+    if (isShownWhenCollapsed(stage, level)) {
       collapsedStages.push(stage);
     }
     collectCollapsedStages(collapsedStages, stage.children, level + 1);
   }
+}
+
+/**
+ * Linearize the stages for the collapsed (summary) layout so that they fit
+ * into the given number of columns.
+ *
+ * All top-level stages are shown first. Nested stages are then expanded
+ * breadth-first, one level at a time and in stage order, as long as the
+ * result still fits. A level is only expanded once every stage on the level
+ * above it was expanded. Stages that stay collapsed are shown as a single
+ * column with the aggregated state of their children.
+ */
+export function selectCollapsedStages(
+  stages: StageInfo[],
+  maxColumns: number,
+): StageInfo[] {
+  const collapsedIds = collectParentStageIds(stages);
+  let columns = stages.length;
+  let level = stages;
+  let depth = 0;
+  while (level.length > 0) {
+    const nextLevel: StageInfo[] = [];
+    let levelFullyExpanded = true;
+    for (const stage of level) {
+      if (stage.children.length === 0) continue;
+      // Expanding replaces the stage by its children, or adds the children
+      // after the stage when the stage keeps its own column.
+      const extraColumns =
+        stage.children.length - (isShownWhenCollapsed(stage, depth) ? 0 : 1);
+      if (columns + extraColumns > maxColumns) {
+        levelFullyExpanded = false;
+        continue;
+      }
+      columns += extraColumns;
+      collapsedIds.delete(stage.id);
+      nextLevel.push(...stage.children);
+    }
+    if (!levelFullyExpanded) break;
+    level = nextLevel;
+    depth++;
+  }
+
+  const collapsedStages: StageInfo[] = [];
+  collectCollapsedStages(
+    collapsedStages,
+    collapseSelectiveStages(stages, collapsedIds),
+    0,
+  );
+  return collapsedStages;
 }
 
 function buildGraphCollapsed(
@@ -172,20 +233,15 @@ function buildGraphCollapsed(
   maxColumnsWhenCollapsed: number,
   topLevelStagesOnly: boolean,
 ) {
-  const collapsedStages: StageInfo[] = [];
-  if (topLevelStagesOnly) {
-    // Nested stages are not shown, so drop them. This also hides the
-    // collapse badge, which would have nothing to collapse here.
-    collapsedStages.push(
-      ...stages.map((stage) => ({
+  // Nested stages are not shown in top-level-only mode, so drop them. This
+  // also hides the collapse badge, which would have nothing to collapse here.
+  const collapsedStages: StageInfo[] = topLevelStagesOnly
+    ? stages.map((stage) => ({
         ...stage,
         children: [],
         collapsedChildCount: undefined,
-      })),
-    );
-  } else {
-    collectCollapsedStages(collapsedStages, stages, 0);
-  }
+      }))
+    : selectCollapsedStages(stages, maxColumnsWhenCollapsed);
 
   const breakPoint =
     collapsedStages.length > maxColumnsWhenCollapsed

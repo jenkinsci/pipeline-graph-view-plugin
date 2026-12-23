@@ -81,6 +81,7 @@ describe("BigLabel", () => {
         measuredHeight={200}
         isSelected={false}
         isCollapsed={false}
+        onToggleCollapse={vi.fn()}
       />,
     );
 
@@ -118,11 +119,27 @@ describe("BigLabel", () => {
         measuredHeight={200}
         isSelected={false}
         isCollapsed={false}
+        onToggleCollapse={vi.fn()}
       />,
     );
     expect(screen.getByRole("button")).toBeInTheDocument();
     expect(screen.getByText("(2)")).toBeInTheDocument();
     expect(screen.getByTitle("Collapse nested stages")).toBeInTheDocument();
+  });
+
+  it("omits collapse badge when the graph cannot toggle stages", () => {
+    const child = makeStage({ name: "Unit", id: 10 });
+    const stage = makeStage({ children: [child] });
+    render(
+      <BigLabel
+        details={makeLabelInfo(stage)}
+        layout={layout}
+        measuredHeight={200}
+        isSelected={false}
+      />,
+    );
+    expect(screen.queryByText("(1)")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("shows expand title when collapsed", () => {
@@ -135,6 +152,7 @@ describe("BigLabel", () => {
         measuredHeight={200}
         isSelected={false}
         isCollapsed
+        onToggleCollapse={vi.fn()}
       />,
     );
     expect(screen.getByTitle("Expand nested stages")).toBeInTheDocument();
@@ -167,6 +185,7 @@ describe("BigLabel", () => {
         measuredHeight={200}
         isSelected={false}
         isCollapsed
+        onToggleCollapse={vi.fn()}
       />,
     );
     expect(screen.getByText("(5)")).toBeInTheDocument();
@@ -195,6 +214,7 @@ describe("SmallLabel", () => {
         layout={layout}
         isSelected={false}
         isCollapsed
+        onToggleCollapse={vi.fn()}
       />,
     );
     expect(screen.getByText("(3)")).toBeInTheDocument();
@@ -240,6 +260,7 @@ describe("SequentialContainerLabel", () => {
         details={makeLabelInfo(stage)}
         layout={layout}
         isCollapsed={false}
+        onToggleCollapse={vi.fn()}
       />,
     );
     expect(screen.getByText("(2)")).toBeInTheDocument();
@@ -254,6 +275,7 @@ describe("SequentialContainerLabel", () => {
         details={makeLabelInfo(stage)}
         layout={layout}
         isCollapsed
+        onToggleCollapse={vi.fn()}
       />,
     );
     expect(screen.getByTitle("Expand nested stages")).toBeInTheDocument();
@@ -282,6 +304,7 @@ describe("SequentialContainerLabel", () => {
         details={makeLabelInfo(stage)}
         layout={layout}
         isCollapsed
+        onToggleCollapse={vi.fn()}
       />,
     );
     expect(screen.getByText("(4)")).toBeInTheDocument();

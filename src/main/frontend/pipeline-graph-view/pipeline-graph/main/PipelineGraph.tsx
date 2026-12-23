@@ -404,7 +404,7 @@ export function PipelineGraph({
             measuredHeight={measuredHeight}
             isSelected={selectedStage?.id === label.stage?.id}
             isCollapsed={
-              label.stage ? collapsedStageIds.has(label.stage.id) : false
+              label.stage ? !!collapsedStageIds?.has(label.stage.id) : false
             }
             onToggleCollapse={onToggleCollapse}
           />
@@ -427,7 +427,7 @@ export function PipelineGraph({
             layout={fullLayout}
             isSelected={selectedStage?.id === label.stage?.id}
             isCollapsed={
-              label.stage ? collapsedStageIds.has(label.stage.id) : false
+              label.stage ? !!collapsedStageIds?.has(label.stage.id) : false
             }
             onToggleCollapse={onToggleCollapse}
           />
@@ -439,7 +439,7 @@ export function PipelineGraph({
             details={label}
             layout={fullLayout}
             isCollapsed={
-              label.stage ? collapsedStageIds.has(label.stage.id) : false
+              label.stage ? !!collapsedStageIds?.has(label.stage.id) : false
             }
             onToggleCollapse={onToggleCollapse}
           />
@@ -455,8 +455,8 @@ interface Props {
   selectedStage?: StageInfo;
   collapsed?: boolean;
   onStageSelect?: (nodeId: string) => void;
-  collapsedStageIds: Set<number>;
-  onToggleCollapse: (stageId: number) => void;
+  collapsedStageIds?: Set<number>;
+  onToggleCollapse?: (stageId: number) => void;
   setMinScale?: (value: number) => void;
   setInitialScale?: (value: number) => void;
   setDefaultTransform?: (value: {

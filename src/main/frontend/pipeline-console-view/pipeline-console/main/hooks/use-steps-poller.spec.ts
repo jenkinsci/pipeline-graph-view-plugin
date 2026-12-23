@@ -216,6 +216,24 @@ describe("when the run has failed", () => {
     unmount();
   });
 
+  it("keeps the default step collapsed after collapse all", async () => {
+    const { result, unmount } = renderHook(() =>
+      useStepsPoller({ currentRunPath: "/run/1", currentRunStartTime: 1337 }),
+    );
+
+    await waitFor(() =>
+      expect(result.current.expandedSteps).to.deep.equal(["step-1"]),
+    );
+    act(() =>
+      result.current.collapseAllForStage(result.current.openStageSteps),
+    );
+
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(result.current.expandedSteps).to.deep.equal([]);
+
+    unmount();
+  });
+
   it("keeps a failed step the user expanded when opted out later", async () => {
     const { result, rerender, unmount } = renderHook(
       ({ expandFailedSteps }) =>
@@ -1385,6 +1403,46 @@ describe("when tailing is resumed in a stage", () => {
     expect(result.current.openStage?.id).toBe("a");
 
     await act(() => result.current.fetchLogText("a-step", TAIL_CONSOLE_LOG));
+    await waitFor(() => expect(result.current.openStage?.id).toBe("b"));
+    expect(result.current.tailLogs).toBe(true);
+    unmount();
+  });
+
+  it("follows on from a failed step collapsed before its log is loaded when failed steps are not expanded", async () => {
+    const { result, unmount } = renderHook(() =>
+      useStepsPoller({
+        currentRunPath: "/run/1",
+        currentRunStartTime: 1337,
+        expandFailedSteps: false,
+      }),
+    );
+    await waitFor(() => expect(result.current.openStage?.id).toBe("b"));
+    act(() => result.current.stopTailingLogs());
+    act(() => result.current.handleStageSelect("a"));
+    await waitFor(() => expect(result.current.openStage?.id).toBe("a"));
+    act(() => result.current.startTailingLogs());
+    await waitFor(() =>
+      expect(result.current.expandedSteps).toContain("a-step"),
+    );
+    // Part of the running step's log has been read.
+    (model.getConsoleTextOffset as Mock).mockResolvedValueOnce({
+      consoleAnnotator: "",
+      text: "log line\n",
+      startByte: 0,
+      endByte: 100,
+      nodeIsActive: true,
+    });
+    await act(() => result.current.fetchLogText("a-step", TAIL_CONSOLE_LOG));
+
+    // The open step fails and its stage finishes while "b" still runs.
+    setStates({ a: "failure", b: "running", after: "queued" });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(result.current.openStage?.id).toBe("a");
+
+    // A collapsed step stops loading its log, so there is nothing left to wait for.
+    act(() =>
+      result.current.collapseAllForStage(result.current.openStageSteps),
+    );
     await waitFor(() => expect(result.current.openStage?.id).toBe("b"));
     expect(result.current.tailLogs).toBe(true);
     unmount();

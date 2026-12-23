@@ -486,6 +486,16 @@ export function useStepsPoller({
     tailStageSeenUnfinished.current = "";
   }, [tailStage]);
 
+  // A failed step left collapsed loads no log, so following on does not wait for it.
+  const tailStageLastStep = tailStage
+    ? steps.filter((step) => step.stageId === tailStage).pop()
+    : undefined;
+  const tailStepFailedAndCollapsed =
+    !expandFailedSteps &&
+    !!tailStageLastStep &&
+    isFailedStep(tailStageLastStep) &&
+    !expandedSteps.includes(tailStageLastStep.id);
+
   useEffect(() => {
     let defaultStep;
     const liveSteps = steps.filter(
@@ -506,10 +516,7 @@ export function useStepsPoller({
       } else if (
         defaultStep &&
         (stepBuffersRef.current.get(defaultStep.id)?.stopTailing ||
-          // A failed step left collapsed has no log to wait for.
-          (!expandFailedSteps &&
-            isFailedStep(defaultStep) &&
-            !stepBuffersRef.current.has(defaultStep.id)))
+          tailStepFailedAndCollapsed)
       ) {
         if (tailStageSeenUnfinished.current === tailStage) {
           // The stage finished while being tailed, so follow the run on to whatever runs next.
@@ -553,6 +560,7 @@ export function useStepsPoller({
     stopTailingLogs,
     currentStageIds,
     expandFailedSteps,
+    tailStepFailedAndCollapsed,
   ]);
 
   // Collapse the failed steps that were expanded automatically once the user opts out.

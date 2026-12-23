@@ -12,8 +12,11 @@ import hudson.model.Queue;
 import hudson.model.Result;
 import io.jenkins.plugins.pipelinegraphview.treescanner.PipelineNodeGraphAdapter;
 import java.util.List;
+import org.jenkinsci.plugins.workflow.actions.ErrorAction;
 import org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition;
+import org.jenkinsci.plugins.workflow.flow.FlowExecution;
 import org.jenkinsci.plugins.workflow.graph.FlowNode;
+import org.jenkinsci.plugins.workflow.graphanalysis.DepthFirstScanner;
 import org.jenkinsci.plugins.workflow.job.WorkflowJob;
 import org.jenkinsci.plugins.workflow.job.WorkflowRun;
 import org.junit.jupiter.api.Test;
@@ -47,10 +50,14 @@ class PipelineNodeUtilTest {
         String stageId = TestUtils.getNodesByDisplayName(run, "failure").get(0).getId();
         List<FlowNodeWrapper> stepNodes = builder.getStageSteps(stageId);
         FlowNodeWrapper errorStep = stepNodes.get(1);
+        String exceptionText = PipelineNodeUtil.getExceptionText(errorStep.getNode());
+
+        assertThat(exceptionText, startsWith("Found unhandled groovy.lang.MissingPropertyException exception:\n"));
+
         assertThat(
-                PipelineNodeUtil.getExceptionText(errorStep.getNode()),
-                startsWith(
-                        "Found unhandled groovy.lang.MissingPropertyException exception:\nNo such property: undefined for class: groovy.lang.Binding"));
+                exceptionText,
+                containsString(
+                        "groovy.lang.MissingPropertyException: No such property: undefined for class: groovy.lang.Binding"));
     }
 
     @Issue("GH#583")
@@ -130,5 +137,61 @@ class PipelineNodeUtilTest {
             run.doStop();
             await().until(() -> run, completed());
         }
+    }
+
+    @Issue("GH#1625")
+    @Test
+    void chainedExceptionIncludeRootCause(JenkinsRule j) throws Exception {
+        WorkflowJob job = j.jenkins.createProject(WorkflowJob.class, "nestedException");
+
+        job.setDefinition(new CpsFlowDefinition("""
+            node{
+                throw new java.lang.RuntimeException(
+                    "API request failed",
+                    new java.io.IOException(
+                        "Connection failed",
+                        new java.net.ConnectException("Connection timed out")
+                    )
+                )
+            }
+            """, false));
+        WorkflowRun run = j.buildAndAssertStatus(Result.FAILURE, job);
+
+        FlowExecution execution = run.getExecution();
+        assertNotNull(execution, "Pipeline execution was not created. Build log:\n" + String.join("\n", run.getLog()));
+        DepthFirstScanner scanner = new DepthFirstScanner();
+        scanner.setup(PipelineNodeUtil.currentHeads(execution));
+
+        FlowNode exceptionNode = null;
+
+        for (FlowNode candidate : scanner) {
+            ErrorAction error = candidate.getAction(ErrorAction.class);
+            if (error == null) {
+                continue;
+            }
+
+            for (Throwable cause = error.getError(); cause != null; cause = cause.getCause()) {
+                if (cause.getMessage() != null && cause.getMessage().contains("API request failed")) {
+                    exceptionNode = candidate;
+                    break;
+                }
+            }
+            if (exceptionNode != null) {
+                break;
+            }
+        }
+
+        assertNotNull(exceptionNode, "Expected to find the node containing the outer exception.");
+
+        String exceptionText = PipelineNodeUtil.getExceptionText(exceptionNode);
+        assertThat(exceptionText, containsString("API request failed"));
+        assertThat(exceptionText, containsString("java.io.IOException"));
+        assertThat(exceptionText, containsString("Connection failed"));
+        assertThat(exceptionText, containsString("java.net.ConnectException"));
+        assertThat(exceptionText, containsString("Connection timed out"));
+        assertThat(exceptionText, containsString("Caused:"));
+        assertTrue(exceptionText.indexOf("java.net.ConnectException") < exceptionText.indexOf("java.io.IOException"));
+        assertTrue(exceptionText.indexOf("java.io.IOException")
+                < exceptionText.indexOf("java.lang.RuntimeException: API request failed"));
     }
 }

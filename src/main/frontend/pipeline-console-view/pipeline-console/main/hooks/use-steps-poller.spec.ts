@@ -154,6 +154,42 @@ describe("when the run has failed", () => {
     }
   });
 
+  it("collapses a failed step opened from a link when opted out later", async () => {
+    // The steps arrive before the stages, so the link is matched against the steps.
+    (useRunPoller as Mock).mockImplementation(() => ({
+      run: { stages: [], complete: false },
+    }));
+    window.history.pushState({}, "", "/?selected-node=stage-1");
+    try {
+      const { result, rerender, unmount } = renderHook(
+        ({ expandFailedSteps }) =>
+          useStepsPoller({
+            currentRunPath: "/run/1",
+            currentRunStartTime: 1337,
+            expandFailedSteps,
+          }),
+        { initialProps: { expandFailedSteps: true } },
+      );
+
+      await waitFor(() => expect(result.current.tailLogs).toBe(false));
+      await waitFor(() =>
+        expect(result.current.expandedSteps).to.deep.equal(["step-1"]),
+      );
+
+      rerender({ expandFailedSteps: false });
+
+      await waitFor(() =>
+        expect(result.current.expandedSteps).to.deep.equal([]),
+      );
+
+      unmount();
+    } finally {
+      (useRunPoller as Mock).mockImplementation(() => ({
+        run: { stages: mockStages, complete: false },
+      }));
+    }
+  });
+
   it("collapses the automatically expanded step when opted out later", async () => {
     const { result, rerender, unmount } = renderHook(
       ({ expandFailedSteps }) =>
@@ -1363,6 +1399,25 @@ describe("when tailing is resumed in a stage", () => {
 
     await waitFor(() => expect(result.current.tailLogs).toBe(false));
     expect(result.current.openStage?.id).toBe("a");
+    unmount();
+  });
+
+  it("stops tailing in a finished stage whose last step failed when failed steps are not expanded", async () => {
+    setStates({ a: "failure", b: "running", after: "queued" });
+    const { result, unmount } = renderHook(() =>
+      useStepsPoller({
+        currentRunPath: "/run/1",
+        currentRunStartTime: 1337,
+        expandFailedSteps: false,
+      }),
+    );
+    await waitFor(() => expect(result.current.openStage?.id).toBe("b"));
+    act(() => result.current.handleStageSelect("a"));
+
+    // The failed step stays collapsed, so there is no log to wait for.
+    await waitFor(() => expect(result.current.tailLogs).toBe(false));
+    expect(result.current.openStage?.id).toBe("a");
+    expect(result.current.expandedSteps).not.toContain("a-step");
     unmount();
   });
 });

@@ -403,6 +403,9 @@ export function useStepsPoller({
       if (collapsedSteps.current.has(lastStep.id)) return;
       // Users can opt out of having a failed step opened for them.
       if (!expandFailedSteps && isFailedStep(lastStep)) return;
+      if (isFailedStep(lastStep)) {
+        autoExpandedFailedSteps.current.add(lastStep.id);
+      }
 
       scrollToStepOnce.current = lastStep.id;
       setExpandedSteps([lastStep.id]);
@@ -651,6 +654,9 @@ interface RunPollerProps {
   previousRunPath?: string;
   currentRunStartTime: number;
   previousRunStartTime?: number;
-  /** Whether a failed step picked as the default step is expanded. Defaults to true. */
+  /**
+   * Whether a failed step is expanded automatically, as the default step or as the last step of a
+   * linked stage. Turning it off collapses the failed steps it expanded. Defaults to true.
+   */
   expandFailedSteps?: boolean;
 }

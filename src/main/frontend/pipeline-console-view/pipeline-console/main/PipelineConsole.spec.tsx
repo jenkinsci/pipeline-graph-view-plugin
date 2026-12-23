@@ -1,6 +1,13 @@
 /** * @vitest-environment jsdom */
 
-import { act, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { TextEncoder } from "util";
 import { vi } from "vitest";
 
@@ -14,6 +21,10 @@ import { FilterProvider } from "./providers/filter-provider.tsx";
 import { useLayoutPreferences } from "./providers/user-preference-provider.tsx";
 
 (globalThis as any).TextEncoder = TextEncoder;
+
+const { setExpandFailedSteps } = vi.hoisted(() => ({
+  setExpandFailedSteps: vi.fn(),
+}));
 
 vi.mock("./hooks/use-steps-poller.ts", () => ({
   useStepsPoller: vi.fn(),
@@ -45,7 +56,7 @@ vi.mock("../../../common/user/user-preferences-provider.tsx", () => ({
     showDurations: true,
     setShowDurations: () => {},
     expandFailedSteps: false,
-    setExpandFailedSteps: () => {},
+    setExpandFailedSteps,
     topLevelStagesOnly: false,
     setTopLevelStagesOnly: () => {},
   }),
@@ -270,4 +281,39 @@ it("passes the expand failed steps preference to the steps poller", async () => 
   expect(useStepsPoller).toHaveBeenCalledWith(
     expect.objectContaining({ expandFailedSteps: false }),
   );
+});
+
+it("shows the expand failed steps setting in the settings menu", async () => {
+  (useStepsPoller as any).mockReturnValue({
+    complete: false,
+    tailLogs: false,
+    scrollToTail: () => {},
+    startTailingLogs: () => {},
+    stopTailingLogs: () => {},
+    openStage: { ...placeholderStage, state: Result.running },
+    openStageSteps: [],
+    stepBuffers: new Map(),
+    expandedSteps: [],
+    stages: [{ ...placeholderStage, state: Result.running }],
+    handleStageSelect: () => {},
+    onStepToggle: () => {},
+    fetchLogText: async () => ({ lines: [], startByte: 0, endByte: 0 }),
+    fetchExceptionText: async () => ({ lines: [], startByte: 0, endByte: 0 }),
+    loading: false,
+  });
+
+  await act(async () => {
+    render(
+      <FilterProvider>
+        <PipelineConsole />
+      </FilterProvider>,
+    );
+  });
+
+  const settings = document.getElementById("console-pipeline-overflow-root")!;
+  fireEvent.click(within(settings).getByText("More actions"));
+  const checkbox = screen.getByLabelText("Expand failed steps");
+  expect(checkbox).not.toBeChecked();
+  fireEvent.click(checkbox);
+  expect(setExpandFailedSteps).toHaveBeenCalledWith(true);
 });

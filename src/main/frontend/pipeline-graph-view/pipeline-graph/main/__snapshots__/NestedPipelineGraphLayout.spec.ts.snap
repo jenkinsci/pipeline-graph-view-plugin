@@ -640,6 +640,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > complexParallelSmokes.j
     },
   ],
   "smallLabels": [],
+  "stageGroups": [],
   "timings": [
     {
       "key": "l_t_n_6",
@@ -1799,6 +1800,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > complexParallelSmokes.j
       "y": 176,
     },
   ],
+  "stageGroups": [],
   "timings": [],
 }
 `;
@@ -2527,6 +2529,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh771_non_wrapped_paral
     },
   ],
   "smallLabels": [],
+  "stageGroups": [],
   "timings": [
     {
       "key": "l_t_n_6",
@@ -3944,6 +3947,14 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh771_non_wrapped_paral
       "y": 128,
     },
   ],
+  "stageGroups": [
+    {
+      "endX": 273,
+      "key": "g_n_6",
+      "startX": 133,
+      "y": 36,
+    },
+  ],
   "timings": [],
 }
 `;
@@ -5307,6 +5318,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
     },
   ],
   "smallLabels": [],
+  "stageGroups": [],
   "timings": [
     {
       "key": "l_t_n_6",
@@ -8796,6 +8808,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
       "y": 176,
     },
   ],
+  "stageGroups": [],
   "timings": [],
 }
 `;
@@ -9944,6 +9957,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
     },
   ],
   "smallLabels": [],
+  "stageGroups": [],
   "timings": [
     {
       "key": "l_t_n_10",
@@ -13232,6 +13246,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       "y": 474,
     },
   ],
+  "stageGroups": [],
   "timings": [],
 }
 `;
@@ -14637,6 +14652,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
     },
   ],
   "smallLabels": [],
+  "stageGroups": [],
   "timings": [
     {
       "key": "l_t_n_12",
@@ -18630,6 +18646,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       "y": 430,
     },
   ],
+  "stageGroups": [],
   "timings": [],
 }
 `;
@@ -19106,6 +19123,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1286_wrapped_1st_skip
     },
   ],
   "smallLabels": [],
+  "stageGroups": [],
   "timings": [
     {
       "key": "l_t_n_4",
@@ -19764,6 +19782,14 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1286_wrapped_1st_skip
       "y": 58,
     },
   ],
+  "stageGroups": [
+    {
+      "endX": 273,
+      "key": "g_n_4",
+      "startX": 133,
+      "y": 36,
+    },
+  ],
   "timings": [],
 }
 `;
@@ -20240,6 +20266,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1286_wrapped_2nd_skip
     },
   ],
   "smallLabels": [],
+  "stageGroups": [],
   "timings": [
     {
       "key": "l_t_n_4",
@@ -20874,6 +20901,14 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1286_wrapped_2nd_skip
       "y": 58,
     },
   ],
+  "stageGroups": [
+    {
+      "endX": 273,
+      "key": "g_n_4",
+      "startX": 133,
+      "y": 36,
+    },
+  ],
   "timings": [],
 }
 `;
@@ -21350,6 +21385,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1286_wrapped_all_skip
     },
   ],
   "smallLabels": [],
+  "stageGroups": [],
   "timings": [
     {
       "key": "l_t_n_4",
@@ -22000,6 +22036,14 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1286_wrapped_all_skip
       "y": 58,
     },
   ],
+  "stageGroups": [
+    {
+      "endX": 273,
+      "key": "g_n_4",
+      "startX": 133,
+      "y": 36,
+    },
+  ],
   "timings": [],
 }
 `;
@@ -22644,6 +22688,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1286_wrapped_two_para
     },
   ],
   "smallLabels": [],
+  "stageGroups": [],
   "timings": [
     {
       "key": "l_t_n_4",
@@ -23869,6 +23914,14 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1286_wrapped_two_para
       "y": 58,
     },
   ],
+  "stageGroups": [
+    {
+      "endX": 273,
+      "key": "g_n_4",
+      "startX": 133,
+      "y": 36,
+    },
+  ],
   "timings": [],
 }
 `;
@@ -24662,6 +24715,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > selective collapse > sh
       "y": 176,
     },
   ],
+  "stageGroups": [],
   "timings": [],
 }
 `;
@@ -25126,6 +25180,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > selective collapse > sh
       "y": 36,
     },
   ],
+  "stageGroups": [],
   "timings": [],
 }
 `;

@@ -4,6 +4,11 @@
   stroke: variables.$graph-connector-grey;
 }
 
+.PWGx-pipeline-group-bracket {
+  stroke: variables.$graph-connector-grey;
+  stroke-width: 1px;
+}
+
 .PWGx-pipeline-node {
   position: relative;
   display: flex;
@@ -169,6 +174,12 @@
   justify-content: center;
   gap: 2px;
   min-width: 0;
+  // Only as wide as the text, so its background hides just that part of the stage group bracket
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding-inline: 5px;
+  background: var(--card-background);
 
   .TruncatingLabel {
     flex: 0 1 auto;

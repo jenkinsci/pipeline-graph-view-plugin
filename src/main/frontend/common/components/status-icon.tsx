@@ -47,10 +47,12 @@ export function StageStatusIcon({ stage }: { stage: StageInfo }) {
  * Visual representation of a job or build status
  */
 export default function StatusIcon({
-  status,
+  status: reportedStatus,
   percentage,
   skeleton,
 }: StatusIconProps) {
+  // Skeleton stages describe the previous run, not the result of this run.
+  const status = skeleton ? Result.not_built : reportedStatus;
   const viewBoxSize = 512;
   const strokeWidth = status === "running" ? 50 : 0;
   const radius = (viewBoxSize - strokeWidth) / 2;

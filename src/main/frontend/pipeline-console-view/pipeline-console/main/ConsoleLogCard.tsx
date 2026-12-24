@@ -37,6 +37,7 @@ export default function ConsoleLogCard({
   scrollToTail,
   stopTailingLogs,
   step,
+  durationFraction,
   stepBuffers,
   isExpanded,
   fetchLogText,
@@ -108,16 +109,16 @@ export default function ConsoleLogCard({
           </div>
 
           <div className="pgv-step-detail-header__actions">
-            <span
-              style={{
-                color: "var(--text-color-secondary)",
-                fontWeight: "normal",
-              }}
-            >
+            <span className="pgv-step-detail-header__duration">
               <LiveTotal
                 total={step.totalDurationMillis}
                 start={step.startTimeMillis}
               />
+              {durationFraction !== undefined && (
+                <span className="pgv-step-duration-bar" aria-hidden="true">
+                  <span style={{ width: `${durationFraction * 100}%` }} />
+                </span>
+              )}
             </span>
           </div>
         </a>
@@ -275,6 +276,7 @@ const ConsoleLogBody = memo(function ConsoleLogBody({
 
 export type ConsoleLogCardProps = {
   step: StepInfo;
+  durationFraction?: number;
   stepBuffers: Map<string, StepLogBufferInfo>;
   isExpanded: boolean;
   onStepToggle: (nodeId: string) => void;

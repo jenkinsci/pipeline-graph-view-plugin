@@ -24,6 +24,30 @@ describe("StatusIcon", () => {
     });
   });
 
+  describe("skeleton stages", () => {
+    it.each([Result.success, Result.failure, Result.running])(
+      "shows an unbuilt icon for a previous %s result until the stage starts",
+      (previousStatus) => {
+        const { rerender } = render(
+          <StatusIcon status={previousStatus} skeleton />,
+        );
+        const icon = screen.getByRole("img", { name: "not_built" });
+        expect(icon.querySelectorAll('circle[r="30"]')).toHaveLength(3);
+        expect(icon.getAttribute("class")).toContain("jenkins-!-skipped-color");
+        expect(
+          screen.queryByRole("img", { name: previousStatus }),
+        ).not.toBeInTheDocument();
+
+        rerender(<StatusIcon status={Result.success} />);
+        const completed = screen.getByRole("img", { name: "success" });
+        expect(completed.getAttribute("class")).toContain(
+          "jenkins-!-success-color",
+        );
+        expect(completed.querySelectorAll('circle[r="30"]')).toHaveLength(0);
+      },
+    );
+  });
+
   describe("useStageProgress", function () {
     const now = Date.now();
     beforeEach(() => {

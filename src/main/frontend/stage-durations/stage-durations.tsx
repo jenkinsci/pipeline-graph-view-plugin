@@ -204,6 +204,29 @@ interface Build {
   stages?: StageInfo[];
 }
 
+/** Give repeated stages the same row label across builds, including the history
+ * used for comparisons. Reserve literal stage names before numbering repeats. */
+function distinguishRepeats(builds: Build[]): Build[] {
+  const reserved = new Set(
+    builds.flatMap(({ stages }) => stages?.map((stage) => stage.name) ?? []),
+  );
+  return builds.map(({ run, stages }) => {
+    const counts = new Map<string, number>();
+    return {
+      run,
+      stages: stages?.map((stage) => {
+        const name = stage.name;
+        let number = (counts.get(name) ?? 0) + 1;
+        while (number > 1 && reserved.has(`${name} (${number})`)) {
+          number++;
+        }
+        counts.set(name, number);
+        return number === 1 ? stage : { ...stage, name: `${name} (${number})` };
+      }),
+    };
+  });
+}
+
 type Change = "slower" | "much-slower" | "faster";
 
 interface StageCellInfo {
@@ -250,10 +273,12 @@ export function StageDurationsView({
   // Every build loaded, oldest first
   const history: Build[] = useMemo(
     () =>
-      [...runs].reverse().map((run) => {
-        const stages = stagesByRun[run.id];
-        return { run, stages: stages && expandMatrixStages(stages) };
-      }),
+      distinguishRepeats(
+        [...runs].reverse().map((run) => {
+          const stages = stagesByRun[run.id];
+          return { run, stages: stages && expandMatrixStages(stages) };
+        }),
+      ),
     [runs, stagesByRun],
   );
   const offset = Math.max(0, history.length - options.builds);

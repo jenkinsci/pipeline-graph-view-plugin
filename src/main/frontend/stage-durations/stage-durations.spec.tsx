@@ -120,6 +120,55 @@ const steadyThenSlower = Object.fromEntries(
 );
 
 describe("StageDurationsView", () => {
+  it("links each repeated stage to its own node and leaves missing occurrences empty", () => {
+    renderView({
+      1: [
+        stage("Test", 4, { id: 11 }),
+        stage("Test", 9, { id: 12, state: Result.failure }),
+      ],
+      2: [stage("Test", 5, { id: 21 })],
+    });
+
+    expect(cellsOf("Test")[0]).toHaveTextContent("4s");
+    expect(within(cellsOf("Test")[0]).getByRole("link")).toHaveAttribute(
+      "href",
+      "/jenkins/job/example/1/stages?selected-node=11",
+    );
+    expect(within(cellsOf("Test (2)")[0]).getByRole("link")).toHaveAttribute(
+      "href",
+      "/jenkins/job/example/1/stages?selected-node=12",
+    );
+    expect(cellsOf("Test")[1]).toHaveTextContent("5s");
+    expect(within(cellsOf("Test (2)")[1]).queryByRole("link")).toBeNull();
+  });
+
+  it("keeps duration changes separate from a literal stage with a numbered name", () => {
+    renderView(
+      Object.fromEntries(
+        [1, 2, 3, 4, 5, 6].map((id) => [
+          id,
+          [
+            stage("Test", 2),
+            stage("Test", id < 4 ? 4 : 9),
+            stage("Test (2)", 3),
+          ],
+        ]),
+      ),
+    );
+
+    expect(cellsOf("Test (2)")[0]).toHaveTextContent("3s");
+    const change = within(
+      screen.getByRole("group", { name: "Stages that changed" }),
+    ).getByRole("button");
+    expect(change).toHaveTextContent("4s → 9s");
+    fireEvent.click(change);
+    expect(within(durationsTable()).queryByText("Test (2)")).toBeNull();
+    expect(within(durationsTable()).queryByText("Test")).toBeNull();
+    expect(within(durationsTable()).getAllByText(/9s/).length).toBeGreaterThan(
+      0,
+    );
+  });
+
   it("lists a row per stage with the builds oldest to newest", () => {
     renderView(steadyThenSlower);
 

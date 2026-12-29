@@ -16,7 +16,10 @@ const { currentJobPath, userLocale } = rootElement.dataset;
 createRoot(rootElement).render(
   <LocaleProvider locale={userLocale!}>
     <I18NProvider bundles={[ResourceBundleName.messages]}>
-      <StageDurations jobPath={currentJobPath!} />
+      <StageDurations
+        jobPath={currentJobPath!}
+        embedded={rootElement.dataset.embedded === "true"}
+      />
     </I18NProvider>
   </LocaleProvider>,
 );

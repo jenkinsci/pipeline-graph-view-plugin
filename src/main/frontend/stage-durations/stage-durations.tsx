@@ -64,8 +64,8 @@ interface Options {
   stage?: string;
 }
 
-function readOptions(): Options {
-  const params = new URLSearchParams(window.location.search);
+function readOptions(search = window.location.search): Options {
+  const params = new URLSearchParams(search);
   const builds = Number(params.get("builds"));
   return {
     builds: BUILD_COUNTS.find((count) => count === builds) ?? BUILD_COUNTS[0],
@@ -91,8 +91,16 @@ function writeOptions({ builds, filter, changedOnly, stage }: Options) {
  * How long each stage took in recent builds, a row per stage with the builds oldest to newest, so a
  * stage that has started taking longer stands out against the builds before it.
  */
-export default function StageDurations({ jobPath }: { jobPath: string }) {
-  const [options, setOptions] = useState<Options>(readOptions);
+export default function StageDurations({
+  jobPath,
+  embedded = false,
+}: {
+  jobPath: string;
+  embedded?: boolean;
+}) {
+  const [options, setOptions] = useState<Options>(() =>
+    readOptions(embedded ? "" : window.location.search),
+  );
   const [runs, setRuns] = useState<RunInfo[]>([]);
   const [stagesByRun, setStagesByRun] = useState<Record<string, StageInfo[]>>(
     {},
@@ -137,7 +145,10 @@ export default function StageDurations({ jobPath }: { jobPath: string }) {
     [],
   );
 
-  useEffect(() => writeOptions(options), [options]);
+  // The job page owns its query string, including any build list filters.
+  useEffect(() => {
+    if (!embedded) writeOptions(options);
+  }, [embedded, options]);
 
   const onOptions = useCallback((changed: Partial<Options>) => {
     setOptions((previous) => ({ ...previous, ...changed }));

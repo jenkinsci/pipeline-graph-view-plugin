@@ -2,6 +2,16 @@
 <?jelly escape-by-default='true'?>
 <j:jelly xmlns:j="jelly:core" xmlns:pgv="/components" xmlns:l="/lib/layout" xmlns:f="/lib/form" xmlns:dd="/lib/layout/dropdowns">
   <l:userExperimentalFlag var="newJobPage" flagClassName="jenkins.model.experimentalflags.NewJobPageUserExperimentalFlag" />
+  <j:if test="${it.showStageMatrixOnJobPage and it.object.lastBuild != null}">
+    <l:card title="${%Stage durations}" expandable="pgv-stage-durations">
+      <div id="stage-durations-root"
+           data-embedded="true"
+           data-current-job-path="${rootURL + '/' + it.jobUrl}"
+           data-graph-cache-version="${it.graphCacheVersion}"
+           data-user-locale="${request2.getLocale().toLanguageTag()}" />
+      <script src="${rootURL}/plugin/pipeline-graph-view/js/bundles/stage-durations-bundle.js" type="module"/>
+    </l:card>
+  </j:if>
   <j:if test="${it.showGraphOnJobPage and !newJobPage}">
     <j:set var="controls">
         <div id="pgv-settings"/>

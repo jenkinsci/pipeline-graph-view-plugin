@@ -59,6 +59,11 @@ public class MultiPipelineGraphViewAction implements Action, IconSpec {
     }
 
     @SuppressWarnings("unused")
+    public boolean isShowStageMatrixOnJobPage() {
+        return PipelineGraphViewConfiguration.get().isShowStageMatrixOnJobPage();
+    }
+
+    @SuppressWarnings("unused")
     public boolean isShowGraphOnJobPage() {
         return PipelineGraphViewConfiguration.get().isShowGraphOnJobPage();
     }

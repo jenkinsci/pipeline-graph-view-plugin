@@ -98,17 +98,44 @@ export default function StageDurations({ jobPath }: { jobPath: string }) {
     {},
   );
 
-  useEffect(
-    () =>
-      startPollingRunsStatus(
-        jobPath,
-        setRuns,
-        (err) => console.error(err),
-        10_000,
-        options.builds + HISTORY_BUILDS,
-      ),
-    [jobPath, options.builds],
-  );
+  const messages = useMessages();
+  const statusLabel = useStatusLabel();
+  const [number, setNumber] = useState("");
+  const [status, setStatus] = useState("");
+  const [starts, setStarts] = useState<string[]>([]);
+  const [next, setNext] = useState<string>();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    const query: Record<string, string> = {};
+    if (number) query.number = number;
+    if (status) query.status = status;
+    const start = starts[starts.length - 1];
+    if (start) query.start = start;
+    setLoading(true);
+    setRuns([]);
+    setNext(undefined);
+    setError(false);
+    return startPollingRunsStatus(
+      jobPath,
+      (data, continuation) => {
+        setLoading(false);
+        setError(false);
+        setRuns(data);
+        // The extra baseline builds overlap the next page. If filtering hit
+        // the scan cap, continue from the first unexamined build instead.
+        setNext(data[options.builds]?.id ?? continuation);
+      },
+      () => {
+        setLoading(false);
+        setError(true);
+      },
+      10_000,
+      options.builds + HISTORY_BUILDS,
+      query,
+    );
+  }, [jobPath, options.builds, starts, number, status]);
 
   // Builds' stages arrive one request at a time, so they're gathered up and passed on together
   const pending = useRef<Record<string, StageInfo[]>>({});
@@ -140,11 +167,87 @@ export default function StageDurations({ jobPath }: { jobPath: string }) {
   useEffect(() => writeOptions(options), [options]);
 
   const onOptions = useCallback((changed: Partial<Options>) => {
+    if (changed.builds !== undefined) setStarts([]);
     setOptions((previous) => ({ ...previous, ...changed }));
   }, []);
 
   return (
     <>
+      <div className="pgv-stage-durations__toolbar">
+        <form
+          className="pgv-stage-durations__toolbar"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const value = new FormData(event.currentTarget).get("number");
+            setNumber(String(value ?? "").replace(/^#/, ""));
+            setStarts([]);
+          }}
+        >
+          <input
+            name="number"
+            className="jenkins-input pgv-stage-durations__filter"
+            placeholder={messages.format(LocalizedMessageKey.historyNumber)}
+            aria-label={messages.format(LocalizedMessageKey.historyNumber)}
+            pattern="#?[1-9][0-9]*"
+            maxLength={11}
+            onChange={(event) => {
+              if (!event.target.value && number) {
+                setNumber("");
+                setStarts([]);
+              }
+            }}
+          />
+          <button type="submit" className="jenkins-button">
+            {messages.format(LocalizedMessageKey.historySearch)}
+          </button>
+        </form>
+        <div className="jenkins-select">
+          <select
+            className="jenkins-select__input"
+            aria-label={messages.format(LocalizedMessageKey.historyStatus)}
+            value={status}
+            onChange={(event) => {
+              setStatus(event.target.value);
+              setStarts([]);
+            }}
+          >
+            <option value="">
+              {messages.format(LocalizedMessageKey.historyStatus)}
+            </option>
+            <option value={Result.success}>
+              {messages.format(LocalizedMessageKey.historySuccess)}
+            </option>
+            {[
+              Result.failure,
+              Result.unstable,
+              Result.aborted,
+              Result.running,
+              Result.not_built,
+            ].map((result) => (
+              <option key={result} value={result}>
+                {statusLabel(result)}
+              </option>
+            ))}
+          </select>
+        </div>
+        <button
+          className="jenkins-button"
+          disabled={!starts.length}
+          onClick={() => setStarts(starts.slice(0, -1))}
+        >
+          {messages.format(LocalizedMessageKey.historyNewer)}
+        </button>
+        <button
+          className="jenkins-button"
+          disabled={!next || error}
+          onClick={() => next && setStarts([...starts, next])}
+        >
+          {messages.format(LocalizedMessageKey.historyOlder)}
+        </button>
+      </div>
+      {error && (
+        <p role="alert">{messages.format(LocalizedMessageKey.historyError)}</p>
+      )}
       {runs.map((run) => (
         <RunStages
           key={run.id}
@@ -153,13 +256,23 @@ export default function StageDurations({ jobPath }: { jobPath: string }) {
           onStages={onStages}
         />
       ))}
-      <StageDurationsView
-        runs={runs}
-        stagesByRun={stagesByRun}
-        jobPath={jobPath}
-        options={options}
-        onOptions={onOptions}
-      />
+      {loading ? (
+        <span className="jenkins-spinner" role="status" />
+      ) : !runs.length ? (
+        !error && (
+          <p role="status">
+            {messages.format(LocalizedMessageKey.historyEmpty)}
+          </p>
+        )
+      ) : (
+        <StageDurationsView
+          runs={runs}
+          stagesByRun={stagesByRun}
+          jobPath={jobPath}
+          options={options}
+          onOptions={onOptions}
+        />
+      )}
     </>
   );
 }
@@ -388,7 +501,9 @@ export function StageDurationsView({
       filtering={filtering}
       options={options}
       onOptions={onOptions}
-      moreBuilds={runs.length > BUILD_COUNTS[0]}
+      moreBuilds={
+        runs.length > BUILD_COUNTS[0] || options.builds !== BUILD_COUNTS[0]
+      }
     />
   );
   const controls = document.getElementById("stage-durations-controls");

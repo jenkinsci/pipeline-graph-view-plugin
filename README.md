@@ -39,6 +39,8 @@ Under _Manage Jenkins → Appearance_, administrators can enable either of these
 
 To compare how long each stage took across recent builds, and see when one got slower or faster, enable _New job page_ in your user's _Experiments_ settings. Then open _Stage durations_ from the job page's overflow menu (⋯).
 
+Use **Older builds** and **Newer builds** to move through history. Enter a build number (for example, `#42`) and select **Find build** for an exact match. Clear the number to resume browsing. The status filter applies to both the table and the earlier samples used for timing comparisons. To keep searches bounded, a request checks up to 100 builds. If a page has no matches, **Older builds** can still be available.
+
 ![Stage durations](./docs/images/stage-durations.png)
 
 ## Screenshots

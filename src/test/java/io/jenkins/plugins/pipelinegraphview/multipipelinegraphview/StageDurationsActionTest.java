@@ -116,6 +116,34 @@ class StageDurationsActionTest {
     }
 
     @Test
+    void searchesAndFiltersBeforeLimitingRuns() throws Exception {
+        j.buildAndAssertSuccess(job);
+        job.setDefinition(new CpsFlowDefinition("error 'sample'", true));
+        j.assertBuildStatus(hudson.model.Result.FAILURE, job.scheduleBuild2(0));
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            String path = "job/example/multi-pipeline-graph/runs?";
+            assertThat(ids(wc, path + "limit=1&status=success"), is(java.util.List.of("1")));
+            assertThat(ids(wc, path + "start=1"), is(java.util.List.of("1")));
+            assertThat(ids(wc, path + "number=2&status=failure"), is(java.util.List.of("2")));
+            assertThat(ids(wc, path + "number=2&status=success"), empty());
+            assertThat(ids(wc, path + "number=3"), empty());
+            wc.assertFails(path + "start=-1", 400);
+            wc.assertFails(path + "status=invalid", 400);
+        }
+    }
+
+    private static java.util.List<String> ids(JenkinsRule.WebClient wc, String path) throws Exception {
+        var data = JSONObject.fromObject(
+                        wc.goTo(path, "application/json").getWebResponse().getContentAsString())
+                .getJSONArray("data");
+        var result = new java.util.ArrayList<String>();
+        for (int i = 0; i < data.size(); i++) {
+            result.add(data.getJSONObject(i).getString("id"));
+        }
+        return result;
+    }
+
+    @Test
     void runsReturnsTheRequestedNumberOfBuilds() throws Exception {
         for (int i = 0; i < 12; i++) {
             j.buildAndAssertSuccess(job);

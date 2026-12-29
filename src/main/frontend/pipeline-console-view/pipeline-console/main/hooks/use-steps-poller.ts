@@ -128,6 +128,8 @@ function getDefaultSelectedStep(steps: StepInfo[], runIsComplete: boolean) {
   if (!steps || steps.length === 0 || !selectedStep) {
     return null;
   }
+  let lastFailedStep: StepInfo | undefined;
+  let firstAbortedStep: StepInfo | undefined;
   let firstUnstableStep: StepInfo | undefined;
   for (const step of steps) {
     const stepResult = step.state.toLowerCase() as Result;
@@ -139,9 +141,15 @@ function getDefaultSelectedStep(steps: StepInfo[], runIsComplete: boolean) {
         // Return first running/queued/paused step.
         return step;
       case Result.failure:
+        if (runIsComplete) {
+          // The run carried on after any earlier failure, e.g. one ignored by catchError.
+          lastFailedStep = step;
+        }
+        continue;
       case Result.aborted:
         if (runIsComplete) {
-          return step;
+          // A failed step still wins, e.g. when it aborted the other parallel branches.
+          firstAbortedStep ??= step;
         }
         continue;
       case Result.unstable:
@@ -157,7 +165,9 @@ function getDefaultSelectedStep(steps: StepInfo[], runIsComplete: boolean) {
         }
     }
   }
-  return firstUnstableStep ?? selectedStep;
+  return (
+    lastFailedStep ?? firstAbortedStep ?? firstUnstableStep ?? selectedStep
+  );
 }
 
 function isFailedStep(step: StepInfo) {

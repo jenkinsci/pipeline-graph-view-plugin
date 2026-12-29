@@ -575,6 +575,11 @@ describe("the step opened for a finished run", () => {
     [["success", "unstable", "failure"], 3],
     [["success", "failure", "unstable"], 2],
     [["success", "unstable", "aborted"], 3],
+    [["failure", "success", "failure"], 3],
+    [["failure", "success", "success"], 1],
+    [["failure", "aborted", "aborted"], 1],
+    [["aborted", "failure", "aborted"], 2],
+    [["success", "aborted", "aborted"], 2],
     [["success", "success"], 2],
   ])("for steps %j is step %i", async (states, expected) => {
     const stages = states.map((_, index) => ({

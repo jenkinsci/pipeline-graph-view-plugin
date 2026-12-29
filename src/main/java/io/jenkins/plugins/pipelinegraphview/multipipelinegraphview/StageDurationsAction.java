@@ -1,25 +1,22 @@
 package io.jenkins.plugins.pipelinegraphview.multipipelinegraphview;
 
-import hudson.model.Action;
 import io.jenkins.plugins.pipelinegraphview.Messages;
-import org.jenkins.ui.icon.IconSpec;
+import jenkins.model.Tab;
+import org.jenkinsci.plugins.workflow.job.WorkflowJob;
 
 /**
- * Opens a table of how long each stage took in recent builds, from the new job page's overflow menu.
+ * Opens a table of how long each stage took in recent builds from the job tab bar.
  * The page itself is served by {@link MultiPipelineGraphViewAction}.
  */
-public class StageDurationsAction implements Action, IconSpec {
+public class StageDurationsAction extends Tab {
 
-    private static final String ICON = "symbol-stopwatch-outline plugin-ionicons-api";
-
-    @Override
-    public String getIconFileName() {
-        return ICON;
+    public StageDurationsAction(WorkflowJob job) {
+        super(job);
     }
 
     @Override
-    public String getIconClassName() {
-        return ICON;
+    public String getIconFileName() {
+        return "symbol-stopwatch-outline plugin-ionicons-api";
     }
 
     @Override

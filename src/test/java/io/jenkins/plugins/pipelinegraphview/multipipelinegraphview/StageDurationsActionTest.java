@@ -25,6 +25,8 @@ import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 @WithJenkins
 class StageDurationsActionTest {
 
+    private static final String DURATIONS_TAB = ".app-build-tabs a[href$='/multi-pipeline-graph/durations']";
+
     private JenkinsRule j;
     private WorkflowJob job;
 
@@ -37,17 +39,16 @@ class StageDurationsActionTest {
     }
 
     @Test
-    void inTheOverflowMenuOfTheNewJobPage() throws Exception {
+    void linksToStageDurationsFromTheNewJobPage() throws Exception {
         userWithNewJobPage("alice", true);
 
         try (JenkinsRule.WebClient wc = j.createWebClient().login("alice")) {
-            JSONObject menu =
-                    JSONObject.fromObject(wc.goTo("job/example/contextMenu?menu-only=true", "application/json")
-                            .getWebResponse()
-                            .getContentAsString());
-            JSONObject item = findItem(menu, "Stage durations");
-            assertThat(item, notNullValue());
-            assertThat(item.getJSONObject("event").getString("url"), is("multi-pipeline-graph/durations"));
+            wc.getOptions().setJavaScriptEnabled(false);
+            HtmlPage page = wc.goTo(job.getUrl());
+            var link = page.querySelector(DURATIONS_TAB);
+            assertThat(link, notNullValue());
+            assertThat(link.getTextContent(), containsString("Stage durations"));
+            assertThat(page.getElementById("stage-durations-root"), nullValue());
         }
     }
 
@@ -58,16 +59,6 @@ class StageDurationsActionTest {
         try (ACLContext ignored = ACL.as(bob)) {
             assertThat(new StageDurationsActionFactory().createFor(job), empty());
         }
-    }
-
-    private static JSONObject findItem(JSONObject menu, String displayName) {
-        for (Object o : menu.getJSONArray("items")) {
-            JSONObject item = (JSONObject) o;
-            if (displayName.equals(item.optString("displayName"))) {
-                return item;
-            }
-        }
-        return null;
     }
 
     @Test
@@ -90,6 +81,8 @@ class StageDurationsActionTest {
             wc.getOptions().setThrowExceptionOnScriptError(false);
             HtmlPage page = wc.getPage(job, "multi-pipeline-graph/durations");
             assertThat(page.getElementById("stage-durations-root"), notNullValue());
+            var activeTab = page.querySelector(DURATIONS_TAB + ":not(.jenkins-button--tertiary)");
+            assertThat(activeTab, notNullValue());
             assertThat(
                     page.getElementById("stage-durations-root").getAttribute("data-current-job-path"),
                     is(j.contextPath + "/job/example/"));

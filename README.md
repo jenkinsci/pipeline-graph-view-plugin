@@ -30,15 +30,14 @@ This plugin adds a visual representation of Jenkins pipelines, showing each stag
 
 Hidden steps are not displayed by default in the Pipeline Overview, but can be toggled visible using the filter controls.
 
-Under _Manage Jenkins → Appearance_, administrators can enable these options:
+Under _Manage Jenkins → Appearance_, administrators can enable either of these options:
 
-- _Show the stage durations table on Pipeline job pages_ adds an optional comparison card to jobs with builds. It is off by default and independent of the Stages card. Enabling it loads stage data for recent builds when the job page opens.
 - _Show pipeline stages on job page_ adds a _Stages_ section to the classic job page.
 - _Show pipeline graph on build page_ adds the graph to each Pipeline build's page.
 
 ### Stage durations
 
-To compare how long each stage took across recent builds, and see when one got slower or faster, enable _New job page_ in your user's _Experiments_ settings. Then open _Stage durations_ from the job page's overflow menu (⋯).
+Open the _Stage durations_ tab on a Pipeline job to compare stage timings across recent builds and see when a stage got slower or faster. If your Jenkins version still uses the classic job page, enable _New job page_ in your user's _Experiments_ settings. To go straight to the table, bookmark the tab, including any filters you want to keep.
 
 ![Stage durations](./docs/images/stage-durations.png)
 

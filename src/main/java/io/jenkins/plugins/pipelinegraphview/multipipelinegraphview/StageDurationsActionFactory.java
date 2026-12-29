@@ -10,7 +10,7 @@ import jenkins.model.experimentalflags.UserExperimentalFlag;
 import org.jenkinsci.plugins.workflow.job.WorkflowJob;
 
 /**
- * Adds "Stage durations" to the new job page's overflow menu.
+ * Adds a Stage durations tab to the new job page.
  */
 @Extension
 public class StageDurationsActionFactory extends TransientActionFactory<WorkflowJob> {
@@ -28,6 +28,6 @@ public class StageDurationsActionFactory extends TransientActionFactory<Workflow
                 UserExperimentalFlag.getFlagValueForCurrentUser(MultiPipelineGraphViewAction.NEW_JOB_PAGE_FLAG))) {
             return List.of();
         }
-        return List.of(new StageDurationsAction());
+        return List.of(new StageDurationsAction(target));
     }
 }

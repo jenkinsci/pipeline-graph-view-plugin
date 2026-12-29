@@ -42,26 +42,6 @@ class LegacyCardTest {
     }
 
     @Test
-    void stageMatrixIsOptInAndIndependentOfTheGraph() throws Exception {
-        String url = run.getParent().getUrl();
-        String root = "#stage-durations-root[data-embedded=true]";
-        assertThat(select(url, false, root), empty());
-        assertThat(select(url, true, root), empty());
-
-        PipelineGraphViewConfiguration.get().setShowStageMatrixOnJobPage(true);
-        assertThat(select(url, false, root), hasSize(1));
-        assertThat(select(url, false, "#multiple-pipeline-root"), hasSize(1));
-        assertThat(select(url, true, root), hasSize(1));
-        assertThat(select(url, true, RUN_SNIPPET_SCRIPT), hasSize(1));
-
-        PipelineGraphViewConfiguration.get().setShowGraphOnJobPage(false);
-        assertThat(select(url, false, root), hasSize(1));
-        assertThat(select(url, false, "#multiple-pipeline-root"), empty());
-        WorkflowJob emptyJob = j.createProject(WorkflowJob.class, "empty");
-        assertThat(select(emptyJob.getUrl(), false, root), empty());
-    }
-
-    @Test
     void newBuildPageHasOnlyTheStagesCard() throws Exception {
         assertThat(select(run.getUrl(), true, "#graph"), hasSize(1));
     }

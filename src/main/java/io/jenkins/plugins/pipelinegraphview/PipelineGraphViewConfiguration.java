@@ -13,7 +13,6 @@ import org.kohsuke.stapler.DataBoundSetter;
 @Symbol("pipelineGraphView")
 public class PipelineGraphViewConfiguration extends GlobalConfiguration {
 
-    private boolean showStageMatrixOnJobPage;
     private boolean showGraphOnJobPage;
     private boolean showStageNames;
     private boolean showStageDurations;
@@ -22,16 +21,6 @@ public class PipelineGraphViewConfiguration extends GlobalConfiguration {
 
     public PipelineGraphViewConfiguration() {
         load();
-    }
-
-    public boolean isShowStageMatrixOnJobPage() {
-        return showStageMatrixOnJobPage;
-    }
-
-    @DataBoundSetter
-    public void setShowStageMatrixOnJobPage(boolean showStageMatrixOnJobPage) {
-        this.showStageMatrixOnJobPage = showStageMatrixOnJobPage;
-        save();
     }
 
     public boolean isShowGraphOnJobPage() {

@@ -149,17 +149,15 @@ function maxGraphNodeProp(
 /**
  * Whether a stage gets its own column in the collapsed (summary) layout.
  *
- * Mirror filtering of old layout:
- * - Top level: Hide stages that wrap "PARALLEL" stages.
- * - Top level: Hide "PARALLEL" stages with children.
- * - Rest: Hide generic "PARALLEL_BLOCK" wrapper.
+ * A stage that only wraps parallel branches is represented by its branches. The
+ * branches themselves always keep their column: the stages inside them often
+ * share the same names (e.g. "Compile" and "Test" for every platform), so they
+ * cannot be told apart without the branch name.
  */
 function isShownWhenCollapsed(stage: StageInfo, level: number): boolean {
-  return (
-    (!(stage.children.length > 0 && stage.children[0].type === "PARALLEL") &&
-      !(stage.type === "PARALLEL" && stage.children.length > 0)) ||
-    (level > 1 && stage.type !== "PARALLEL_BLOCK")
-  );
+  if (stage.type === "PARALLEL") return true;
+  if (level > 1) return stage.type !== "PARALLEL_BLOCK";
+  return stage.children[0]?.type !== "PARALLEL";
 }
 
 function collectCollapsedStages(

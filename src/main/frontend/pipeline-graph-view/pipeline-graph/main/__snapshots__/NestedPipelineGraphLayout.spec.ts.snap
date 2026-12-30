@@ -90,6 +90,28 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > complexParallelSmokes.j
           "children": [],
           "hasTiming": true,
           "height": 48,
+          "id": "18",
+          "isPlaceholder": false,
+          "key": "n_18",
+          "name": "Branch C",
+          "shiftX": 0,
+          "shiftY": 0,
+          "stage": {
+            "children": [],
+            "id": "18",
+            "name": "Branch C",
+            "state": "success",
+            "type": "PARALLEL",
+          },
+          "type": "stage",
+          "width": 140,
+          "x": 553,
+          "y": 14,
+        },
+        {
+          "children": [],
+          "hasTiming": true,
+          "height": 48,
           "id": "26",
           "isPlaceholder": false,
           "key": "n_26",
@@ -105,7 +127,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > complexParallelSmokes.j
           },
           "type": "stage",
           "width": 140,
-          "x": 553,
+          "x": 693,
           "y": 14,
         },
         {
@@ -127,7 +149,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > complexParallelSmokes.j
           },
           "type": "stage",
           "width": 140,
-          "x": 693,
+          "x": 833,
           "y": 14,
         },
         {
@@ -149,7 +171,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > complexParallelSmokes.j
           },
           "type": "stage",
           "width": 140,
-          "x": 833,
+          "x": 973,
           "y": 14,
         },
         {
@@ -163,7 +185,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > complexParallelSmokes.j
           "shiftY": 0,
           "type": "end",
           "width": 35,
-          "x": 931,
+          "x": 1071,
           "y": 14,
         },
       ],
@@ -176,7 +198,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > complexParallelSmokes.j
       "shiftX": 35,
       "shiftY": 0,
       "type": "root",
-      "width": 966,
+      "width": 1106,
       "x": 0,
       "y": 14,
     },
@@ -265,6 +287,28 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > complexParallelSmokes.j
       "children": [],
       "hasTiming": true,
       "height": 48,
+      "id": "18",
+      "isPlaceholder": false,
+      "key": "n_18",
+      "name": "Branch C",
+      "shiftX": 0,
+      "shiftY": 0,
+      "stage": {
+        "children": [],
+        "id": "18",
+        "name": "Branch C",
+        "state": "success",
+        "type": "PARALLEL",
+      },
+      "type": "stage",
+      "width": 140,
+      "x": 553,
+      "y": 14,
+    },
+    {
+      "children": [],
+      "hasTiming": true,
+      "height": 48,
       "id": "26",
       "isPlaceholder": false,
       "key": "n_26",
@@ -280,7 +324,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > complexParallelSmokes.j
       },
       "type": "stage",
       "width": 140,
-      "x": 553,
+      "x": 693,
       "y": 14,
     },
     {
@@ -302,7 +346,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > complexParallelSmokes.j
       },
       "type": "stage",
       "width": 140,
-      "x": 693,
+      "x": 833,
       "y": 14,
     },
     {
@@ -324,7 +368,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > complexParallelSmokes.j
       },
       "type": "stage",
       "width": 140,
-      "x": 833,
+      "x": 973,
       "y": 14,
     },
     {
@@ -338,7 +382,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > complexParallelSmokes.j
       "shiftY": 0,
       "type": "end",
       "width": 35,
-      "x": 931,
+      "x": 1071,
       "y": 14,
     },
   ],
@@ -403,7 +447,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > complexParallelSmokes.j
     {
       "destinationNodes": [
         {
-          "key": "n_26",
+          "key": "n_18",
           "x": 553,
           "y": 14,
         },
@@ -421,7 +465,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > complexParallelSmokes.j
     {
       "destinationNodes": [
         {
-          "key": "n_42",
+          "key": "n_26",
           "x": 693,
           "y": 14,
         },
@@ -430,7 +474,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > complexParallelSmokes.j
       "skippedNodes": [],
       "sourceNodes": [
         {
-          "key": "n_26",
+          "key": "n_18",
           "x": 553,
           "y": 14,
         },
@@ -439,7 +483,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > complexParallelSmokes.j
     {
       "destinationNodes": [
         {
-          "key": "n_54",
+          "key": "n_42",
           "x": 833,
           "y": 14,
         },
@@ -448,8 +492,26 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > complexParallelSmokes.j
       "skippedNodes": [],
       "sourceNodes": [
         {
-          "key": "n_42",
+          "key": "n_26",
           "x": 693,
+          "y": 14,
+        },
+      ],
+    },
+    {
+      "destinationNodes": [
+        {
+          "key": "n_54",
+          "x": 973,
+          "y": 14,
+        },
+      ],
+      "hasBranchLabels": false,
+      "skippedNodes": [],
+      "sourceNodes": [
+        {
+          "key": "n_42",
+          "x": 833,
           "y": 14,
         },
       ],
@@ -459,7 +521,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > complexParallelSmokes.j
         {
           "isPlaceholder": true,
           "key": "end-node",
-          "x": 931,
+          "x": 1071,
           "y": 14,
         },
       ],
@@ -468,14 +530,14 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > complexParallelSmokes.j
       "sourceNodes": [
         {
           "key": "n_54",
-          "x": 833,
+          "x": 973,
           "y": 14,
         },
       ],
     },
   ],
   "measuredHeight": 62,
-  "measuredWidth": 966,
+  "measuredWidth": 1106,
   "nodes": [
     {
       "children": [],
@@ -562,6 +624,28 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > complexParallelSmokes.j
       "children": [],
       "hasTiming": true,
       "height": 48,
+      "id": "18",
+      "isPlaceholder": false,
+      "key": "n_18",
+      "name": "Branch C",
+      "shiftX": 0,
+      "shiftY": 0,
+      "stage": {
+        "children": [],
+        "id": "18",
+        "name": "Branch C",
+        "state": "success",
+        "type": "PARALLEL",
+      },
+      "type": "stage",
+      "width": 140,
+      "x": 553,
+      "y": 14,
+    },
+    {
+      "children": [],
+      "hasTiming": true,
+      "height": 48,
       "id": "26",
       "isPlaceholder": false,
       "key": "n_26",
@@ -577,7 +661,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > complexParallelSmokes.j
       },
       "type": "stage",
       "width": 140,
-      "x": 553,
+      "x": 693,
       "y": 14,
     },
     {
@@ -599,7 +683,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > complexParallelSmokes.j
       },
       "type": "stage",
       "width": 140,
-      "x": 693,
+      "x": 833,
       "y": 14,
     },
     {
@@ -621,7 +705,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > complexParallelSmokes.j
       },
       "type": "stage",
       "width": 140,
-      "x": 833,
+      "x": 973,
       "y": 14,
     },
     {
@@ -635,7 +719,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > complexParallelSmokes.j
       "shiftY": 0,
       "type": "end",
       "width": 35,
-      "x": 931,
+      "x": 1071,
       "y": 14,
     },
   ],
@@ -690,6 +774,22 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > complexParallelSmokes.j
       "y": 69,
     },
     {
+      "key": "l_t_n_18",
+      "node": {
+        "isPlaceholder": false,
+      },
+      "stage": {
+        "children": [],
+        "id": "18",
+        "name": "Branch C",
+        "state": "success",
+        "type": "PARALLEL",
+      },
+      "text": "",
+      "x": 553,
+      "y": 69,
+    },
+    {
       "key": "l_t_n_26",
       "node": {
         "isPlaceholder": false,
@@ -702,7 +802,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > complexParallelSmokes.j
         "type": "STAGE",
       },
       "text": "",
-      "x": 553,
+      "x": 693,
       "y": 69,
     },
     {
@@ -718,7 +818,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > complexParallelSmokes.j
         "type": "STAGE",
       },
       "text": "",
-      "x": 693,
+      "x": 833,
       "y": 69,
     },
     {
@@ -734,7 +834,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > complexParallelSmokes.j
         "type": "STAGE",
       },
       "text": "",
-      "x": 833,
+      "x": 973,
       "y": 69,
     },
   ],
@@ -4061,6 +4161,28 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
           "children": [],
           "hasTiming": true,
           "height": 48,
+          "id": "20",
+          "isPlaceholder": false,
+          "key": "n_20",
+          "name": "Branch D",
+          "shiftX": 0,
+          "shiftY": 0,
+          "stage": {
+            "children": [],
+            "id": "20",
+            "name": "Branch D",
+            "state": "success",
+            "type": "PARALLEL",
+          },
+          "type": "stage",
+          "width": 140,
+          "x": 693,
+          "y": 14,
+        },
+        {
+          "children": [],
+          "hasTiming": true,
+          "height": 48,
           "id": "37",
           "isPlaceholder": false,
           "key": "n_37",
@@ -4076,7 +4198,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
           },
           "type": "stage",
           "width": 140,
-          "x": 693,
+          "x": 833,
           "y": 14,
         },
         {
@@ -4098,7 +4220,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
           },
           "type": "stage",
           "width": 140,
-          "x": 833,
+          "x": 973,
           "y": 14,
         },
         {
@@ -4121,7 +4243,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
           },
           "type": "stage",
           "width": 140,
-          "x": 973,
+          "x": 1113,
           "y": 14,
         },
         {
@@ -4143,7 +4265,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
           },
           "type": "stage",
           "width": 140,
-          "x": 1113,
+          "x": 1253,
           "y": 14,
         },
         {
@@ -4165,7 +4287,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
           },
           "type": "stage",
           "width": 140,
-          "x": 1253,
+          "x": 1393,
           "y": 14,
         },
         {
@@ -4187,7 +4309,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
           },
           "type": "stage",
           "width": 140,
-          "x": 1393,
+          "x": 1533,
           "y": 14,
         },
         {
@@ -4209,28 +4331,6 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
           },
           "type": "stage",
           "width": 140,
-          "x": 1533,
-          "y": 14,
-        },
-        {
-          "children": [],
-          "hasTiming": true,
-          "height": 48,
-          "id": "149",
-          "isPlaceholder": false,
-          "key": "n_149",
-          "name": "Nested 1",
-          "shiftX": 0,
-          "shiftY": 0,
-          "stage": {
-            "children": [],
-            "id": "149",
-            "name": "Nested 1",
-            "state": "success",
-            "type": "STAGE",
-          },
-          "type": "stage",
-          "width": 140,
           "x": 1673,
           "y": 14,
         },
@@ -4238,18 +4338,19 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
           "children": [],
           "hasTiming": true,
           "height": 48,
-          "id": "160",
+          "id": "139",
           "isPlaceholder": false,
-          "key": "n_160",
-          "name": "Nested 2",
+          "key": "n_139",
+          "name": "Branch C",
           "shiftX": 0,
           "shiftY": 0,
           "stage": {
             "children": [],
-            "id": "160",
-            "name": "Nested 2",
+            "collapsedChildCount": 2,
+            "id": "139",
+            "name": "Branch C",
             "state": "success",
-            "type": "STAGE",
+            "type": "PARALLEL",
           },
           "type": "stage",
           "width": 140,
@@ -4392,6 +4493,28 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
       "children": [],
       "hasTiming": true,
       "height": 48,
+      "id": "20",
+      "isPlaceholder": false,
+      "key": "n_20",
+      "name": "Branch D",
+      "shiftX": 0,
+      "shiftY": 0,
+      "stage": {
+        "children": [],
+        "id": "20",
+        "name": "Branch D",
+        "state": "success",
+        "type": "PARALLEL",
+      },
+      "type": "stage",
+      "width": 140,
+      "x": 693,
+      "y": 14,
+    },
+    {
+      "children": [],
+      "hasTiming": true,
+      "height": 48,
       "id": "37",
       "isPlaceholder": false,
       "key": "n_37",
@@ -4407,7 +4530,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
       },
       "type": "stage",
       "width": 140,
-      "x": 693,
+      "x": 833,
       "y": 14,
     },
     {
@@ -4429,7 +4552,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
       },
       "type": "stage",
       "width": 140,
-      "x": 833,
+      "x": 973,
       "y": 14,
     },
     {
@@ -4452,7 +4575,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
       },
       "type": "stage",
       "width": 140,
-      "x": 973,
+      "x": 1113,
       "y": 14,
     },
     {
@@ -4474,7 +4597,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
       },
       "type": "stage",
       "width": 140,
-      "x": 1113,
+      "x": 1253,
       "y": 14,
     },
     {
@@ -4496,7 +4619,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
       },
       "type": "stage",
       "width": 140,
-      "x": 1253,
+      "x": 1393,
       "y": 14,
     },
     {
@@ -4518,7 +4641,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
       },
       "type": "stage",
       "width": 140,
-      "x": 1393,
+      "x": 1533,
       "y": 14,
     },
     {
@@ -4540,28 +4663,6 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
       },
       "type": "stage",
       "width": 140,
-      "x": 1533,
-      "y": 14,
-    },
-    {
-      "children": [],
-      "hasTiming": true,
-      "height": 48,
-      "id": "149",
-      "isPlaceholder": false,
-      "key": "n_149",
-      "name": "Nested 1",
-      "shiftX": 0,
-      "shiftY": 0,
-      "stage": {
-        "children": [],
-        "id": "149",
-        "name": "Nested 1",
-        "state": "success",
-        "type": "STAGE",
-      },
-      "type": "stage",
-      "width": 140,
       "x": 1673,
       "y": 14,
     },
@@ -4569,18 +4670,19 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
       "children": [],
       "hasTiming": true,
       "height": 48,
-      "id": "160",
+      "id": "139",
       "isPlaceholder": false,
-      "key": "n_160",
-      "name": "Nested 2",
+      "key": "n_139",
+      "name": "Branch C",
       "shiftX": 0,
       "shiftY": 0,
       "stage": {
         "children": [],
-        "id": "160",
-        "name": "Nested 2",
+        "collapsedChildCount": 2,
+        "id": "139",
+        "name": "Branch C",
         "state": "success",
-        "type": "STAGE",
+        "type": "PARALLEL",
       },
       "type": "stage",
       "width": 140,
@@ -4681,7 +4783,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
     {
       "destinationNodes": [
         {
-          "key": "n_37",
+          "key": "n_20",
           "x": 693,
           "y": 14,
         },
@@ -4699,7 +4801,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
     {
       "destinationNodes": [
         {
-          "key": "n_55",
+          "key": "n_37",
           "x": 833,
           "y": 14,
         },
@@ -4708,7 +4810,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
       "skippedNodes": [],
       "sourceNodes": [
         {
-          "key": "n_37",
+          "key": "n_20",
           "x": 693,
           "y": 14,
         },
@@ -4717,7 +4819,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
     {
       "destinationNodes": [
         {
-          "key": "n_21",
+          "key": "n_55",
           "x": 973,
           "y": 14,
         },
@@ -4726,7 +4828,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
       "skippedNodes": [],
       "sourceNodes": [
         {
-          "key": "n_55",
+          "key": "n_37",
           "x": 833,
           "y": 14,
         },
@@ -4735,7 +4837,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
     {
       "destinationNodes": [
         {
-          "key": "n_103",
+          "key": "n_21",
           "x": 1113,
           "y": 14,
         },
@@ -4744,7 +4846,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
       "skippedNodes": [],
       "sourceNodes": [
         {
-          "key": "n_21",
+          "key": "n_55",
           "x": 973,
           "y": 14,
         },
@@ -4753,7 +4855,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
     {
       "destinationNodes": [
         {
-          "key": "n_118",
+          "key": "n_103",
           "x": 1253,
           "y": 14,
         },
@@ -4762,7 +4864,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
       "skippedNodes": [],
       "sourceNodes": [
         {
-          "key": "n_103",
+          "key": "n_21",
           "x": 1113,
           "y": 14,
         },
@@ -4771,7 +4873,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
     {
       "destinationNodes": [
         {
-          "key": "n_137",
+          "key": "n_118",
           "x": 1393,
           "y": 14,
         },
@@ -4780,7 +4882,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
       "skippedNodes": [],
       "sourceNodes": [
         {
-          "key": "n_118",
+          "key": "n_103",
           "x": 1253,
           "y": 14,
         },
@@ -4789,7 +4891,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
     {
       "destinationNodes": [
         {
-          "key": "n_138",
+          "key": "n_137",
           "x": 1533,
           "y": 14,
         },
@@ -4798,7 +4900,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
       "skippedNodes": [],
       "sourceNodes": [
         {
-          "key": "n_137",
+          "key": "n_118",
           "x": 1393,
           "y": 14,
         },
@@ -4807,7 +4909,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
     {
       "destinationNodes": [
         {
-          "key": "n_149",
+          "key": "n_138",
           "x": 1673,
           "y": 14,
         },
@@ -4816,7 +4918,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
       "skippedNodes": [],
       "sourceNodes": [
         {
-          "key": "n_138",
+          "key": "n_137",
           "x": 1533,
           "y": 14,
         },
@@ -4825,7 +4927,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
     {
       "destinationNodes": [
         {
-          "key": "n_160",
+          "key": "n_139",
           "x": 1813,
           "y": 14,
         },
@@ -4834,7 +4936,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
       "skippedNodes": [],
       "sourceNodes": [
         {
-          "key": "n_149",
+          "key": "n_138",
           "x": 1673,
           "y": 14,
         },
@@ -4853,7 +4955,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
       "skippedNodes": [],
       "sourceNodes": [
         {
-          "key": "n_160",
+          "key": "n_139",
           "x": 1813,
           "y": 14,
         },
@@ -4971,6 +5073,28 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
       "children": [],
       "hasTiming": true,
       "height": 48,
+      "id": "20",
+      "isPlaceholder": false,
+      "key": "n_20",
+      "name": "Branch D",
+      "shiftX": 0,
+      "shiftY": 0,
+      "stage": {
+        "children": [],
+        "id": "20",
+        "name": "Branch D",
+        "state": "success",
+        "type": "PARALLEL",
+      },
+      "type": "stage",
+      "width": 140,
+      "x": 693,
+      "y": 14,
+    },
+    {
+      "children": [],
+      "hasTiming": true,
+      "height": 48,
       "id": "37",
       "isPlaceholder": false,
       "key": "n_37",
@@ -4986,7 +5110,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
       },
       "type": "stage",
       "width": 140,
-      "x": 693,
+      "x": 833,
       "y": 14,
     },
     {
@@ -5008,7 +5132,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
       },
       "type": "stage",
       "width": 140,
-      "x": 833,
+      "x": 973,
       "y": 14,
     },
     {
@@ -5031,7 +5155,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
       },
       "type": "stage",
       "width": 140,
-      "x": 973,
+      "x": 1113,
       "y": 14,
     },
     {
@@ -5053,7 +5177,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
       },
       "type": "stage",
       "width": 140,
-      "x": 1113,
+      "x": 1253,
       "y": 14,
     },
     {
@@ -5075,7 +5199,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
       },
       "type": "stage",
       "width": 140,
-      "x": 1253,
+      "x": 1393,
       "y": 14,
     },
     {
@@ -5097,7 +5221,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
       },
       "type": "stage",
       "width": 140,
-      "x": 1393,
+      "x": 1533,
       "y": 14,
     },
     {
@@ -5119,28 +5243,6 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
       },
       "type": "stage",
       "width": 140,
-      "x": 1533,
-      "y": 14,
-    },
-    {
-      "children": [],
-      "hasTiming": true,
-      "height": 48,
-      "id": "149",
-      "isPlaceholder": false,
-      "key": "n_149",
-      "name": "Nested 1",
-      "shiftX": 0,
-      "shiftY": 0,
-      "stage": {
-        "children": [],
-        "id": "149",
-        "name": "Nested 1",
-        "state": "success",
-        "type": "STAGE",
-      },
-      "type": "stage",
-      "width": 140,
       "x": 1673,
       "y": 14,
     },
@@ -5148,18 +5250,19 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
       "children": [],
       "hasTiming": true,
       "height": 48,
-      "id": "160",
+      "id": "139",
       "isPlaceholder": false,
-      "key": "n_160",
-      "name": "Nested 2",
+      "key": "n_139",
+      "name": "Branch C",
       "shiftX": 0,
       "shiftY": 0,
       "stage": {
         "children": [],
-        "id": "160",
-        "name": "Nested 2",
+        "collapsedChildCount": 2,
+        "id": "139",
+        "name": "Branch C",
         "state": "success",
-        "type": "STAGE",
+        "type": "PARALLEL",
       },
       "type": "stage",
       "width": 140,
@@ -5249,6 +5352,22 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
       "y": 69,
     },
     {
+      "key": "l_t_n_20",
+      "node": {
+        "isPlaceholder": false,
+      },
+      "stage": {
+        "children": [],
+        "id": "20",
+        "name": "Branch D",
+        "state": "success",
+        "type": "PARALLEL",
+      },
+      "text": "",
+      "x": 693,
+      "y": 69,
+    },
+    {
       "key": "l_t_n_37",
       "node": {
         "isPlaceholder": false,
@@ -5261,7 +5380,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
         "type": "STAGE",
       },
       "text": "",
-      "x": 693,
+      "x": 833,
       "y": 69,
     },
     {
@@ -5277,7 +5396,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
         "type": "STAGE",
       },
       "text": "",
-      "x": 833,
+      "x": 973,
       "y": 69,
     },
     {
@@ -5294,7 +5413,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
         "type": "PARALLEL",
       },
       "text": "",
-      "x": 973,
+      "x": 1113,
       "y": 69,
     },
     {
@@ -5310,7 +5429,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
         "type": "STAGE",
       },
       "text": "",
-      "x": 1113,
+      "x": 1253,
       "y": 69,
     },
     {
@@ -5326,7 +5445,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
         "type": "STAGE",
       },
       "text": "",
-      "x": 1253,
+      "x": 1393,
       "y": 69,
     },
     {
@@ -5342,7 +5461,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
         "type": "PARALLEL",
       },
       "text": "",
-      "x": 1393,
+      "x": 1533,
       "y": 69,
     },
     {
@@ -5358,36 +5477,21 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_complexSmokes.je
         "type": "PARALLEL",
       },
       "text": "",
-      "x": 1533,
-      "y": 69,
-    },
-    {
-      "key": "l_t_n_149",
-      "node": {
-        "isPlaceholder": false,
-      },
-      "stage": {
-        "children": [],
-        "id": "149",
-        "name": "Nested 1",
-        "state": "success",
-        "type": "STAGE",
-      },
-      "text": "",
       "x": 1673,
       "y": 69,
     },
     {
-      "key": "l_t_n_160",
+      "key": "l_t_n_139",
       "node": {
         "isPlaceholder": false,
       },
       "stage": {
         "children": [],
-        "id": "160",
-        "name": "Nested 2",
+        "collapsedChildCount": 2,
+        "id": "139",
+        "name": "Branch C",
         "state": "success",
-        "type": "STAGE",
+        "type": "PARALLEL",
       },
       "text": "",
       "x": 1813,
@@ -8717,6 +8821,28 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
           "children": [],
           "hasTiming": true,
           "height": 48,
+          "id": "7",
+          "isPlaceholder": false,
+          "key": "n_7",
+          "name": "BranchA",
+          "shiftX": 0,
+          "shiftY": 0,
+          "stage": {
+            "children": [],
+            "id": "7",
+            "name": "BranchA",
+            "state": "success",
+            "type": "PARALLEL",
+          },
+          "type": "stage",
+          "width": 140,
+          "x": 133,
+          "y": 14,
+        },
+        {
+          "children": [],
+          "hasTiming": true,
+          "height": 48,
           "id": "10",
           "isPlaceholder": false,
           "key": "n_10",
@@ -8732,7 +8858,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
           },
           "type": "stage",
           "width": 140,
-          "x": 133,
+          "x": 273,
           "y": 14,
         },
         {
@@ -8754,7 +8880,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
           },
           "type": "stage",
           "width": 140,
-          "x": 273,
+          "x": 413,
           "y": 14,
         },
         {
@@ -8776,7 +8902,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
           },
           "type": "stage",
           "width": 140,
-          "x": 413,
+          "x": 553,
           "y": 14,
         },
         {
@@ -8798,7 +8924,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
           },
           "type": "stage",
           "width": 140,
-          "x": 553,
+          "x": 693,
           "y": 14,
         },
         {
@@ -8820,7 +8946,29 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
           },
           "type": "stage",
           "width": 140,
-          "x": 693,
+          "x": 833,
+          "y": 14,
+        },
+        {
+          "children": [],
+          "hasTiming": true,
+          "height": 48,
+          "id": "8",
+          "isPlaceholder": false,
+          "key": "n_8",
+          "name": "BranchB",
+          "shiftX": 0,
+          "shiftY": 0,
+          "stage": {
+            "children": [],
+            "id": "8",
+            "name": "BranchB",
+            "state": "success",
+            "type": "PARALLEL",
+          },
+          "type": "stage",
+          "width": 140,
+          "x": 973,
           "y": 14,
         },
         {
@@ -8842,7 +8990,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
           },
           "type": "stage",
           "width": 140,
-          "x": 833,
+          "x": 1113,
           "y": 14,
         },
         {
@@ -8864,7 +9012,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
           },
           "type": "stage",
           "width": 140,
-          "x": 973,
+          "x": 1253,
           "y": 14,
         },
         {
@@ -8886,7 +9034,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
           },
           "type": "stage",
           "width": 140,
-          "x": 1113,
+          "x": 1393,
           "y": 14,
         },
         {
@@ -8901,54 +9049,11 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
           "shiftY": 0,
           "stage": {
             "children": [],
+            "collapsedChildCount": 2,
             "id": "55",
             "name": "B-1-2",
             "state": "success",
             "type": "STAGE",
-          },
-          "type": "stage",
-          "width": 140,
-          "x": 1253,
-          "y": 14,
-        },
-        {
-          "children": [],
-          "hasTiming": true,
-          "height": 48,
-          "id": "60",
-          "isPlaceholder": false,
-          "key": "n_60",
-          "name": "B-1-2-1",
-          "shiftX": 0,
-          "shiftY": 0,
-          "stage": {
-            "children": [],
-            "id": "60",
-            "name": "B-1-2-1",
-            "state": "success",
-            "type": "PARALLEL",
-          },
-          "type": "stage",
-          "width": 140,
-          "x": 1393,
-          "y": 14,
-        },
-        {
-          "children": [],
-          "hasTiming": true,
-          "height": 48,
-          "id": "61",
-          "isPlaceholder": false,
-          "key": "n_61",
-          "name": "B-1-2-2",
-          "shiftX": 0,
-          "shiftY": 0,
-          "stage": {
-            "children": [],
-            "id": "61",
-            "name": "B-1-2-2",
-            "state": "success",
-            "type": "PARALLEL",
           },
           "type": "stage",
           "width": 140,
@@ -9024,6 +9129,28 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       "children": [],
       "hasTiming": true,
       "height": 48,
+      "id": "7",
+      "isPlaceholder": false,
+      "key": "n_7",
+      "name": "BranchA",
+      "shiftX": 0,
+      "shiftY": 0,
+      "stage": {
+        "children": [],
+        "id": "7",
+        "name": "BranchA",
+        "state": "success",
+        "type": "PARALLEL",
+      },
+      "type": "stage",
+      "width": 140,
+      "x": 133,
+      "y": 14,
+    },
+    {
+      "children": [],
+      "hasTiming": true,
+      "height": 48,
       "id": "10",
       "isPlaceholder": false,
       "key": "n_10",
@@ -9039,7 +9166,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       },
       "type": "stage",
       "width": 140,
-      "x": 133,
+      "x": 273,
       "y": 14,
     },
     {
@@ -9061,7 +9188,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       },
       "type": "stage",
       "width": 140,
-      "x": 273,
+      "x": 413,
       "y": 14,
     },
     {
@@ -9083,7 +9210,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       },
       "type": "stage",
       "width": 140,
-      "x": 413,
+      "x": 553,
       "y": 14,
     },
     {
@@ -9105,7 +9232,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       },
       "type": "stage",
       "width": 140,
-      "x": 553,
+      "x": 693,
       "y": 14,
     },
     {
@@ -9127,7 +9254,29 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       },
       "type": "stage",
       "width": 140,
-      "x": 693,
+      "x": 833,
+      "y": 14,
+    },
+    {
+      "children": [],
+      "hasTiming": true,
+      "height": 48,
+      "id": "8",
+      "isPlaceholder": false,
+      "key": "n_8",
+      "name": "BranchB",
+      "shiftX": 0,
+      "shiftY": 0,
+      "stage": {
+        "children": [],
+        "id": "8",
+        "name": "BranchB",
+        "state": "success",
+        "type": "PARALLEL",
+      },
+      "type": "stage",
+      "width": 140,
+      "x": 973,
       "y": 14,
     },
     {
@@ -9149,7 +9298,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       },
       "type": "stage",
       "width": 140,
-      "x": 833,
+      "x": 1113,
       "y": 14,
     },
     {
@@ -9171,7 +9320,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       },
       "type": "stage",
       "width": 140,
-      "x": 973,
+      "x": 1253,
       "y": 14,
     },
     {
@@ -9193,7 +9342,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       },
       "type": "stage",
       "width": 140,
-      "x": 1113,
+      "x": 1393,
       "y": 14,
     },
     {
@@ -9208,54 +9357,11 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       "shiftY": 0,
       "stage": {
         "children": [],
+        "collapsedChildCount": 2,
         "id": "55",
         "name": "B-1-2",
         "state": "success",
         "type": "STAGE",
-      },
-      "type": "stage",
-      "width": 140,
-      "x": 1253,
-      "y": 14,
-    },
-    {
-      "children": [],
-      "hasTiming": true,
-      "height": 48,
-      "id": "60",
-      "isPlaceholder": false,
-      "key": "n_60",
-      "name": "B-1-2-1",
-      "shiftX": 0,
-      "shiftY": 0,
-      "stage": {
-        "children": [],
-        "id": "60",
-        "name": "B-1-2-1",
-        "state": "success",
-        "type": "PARALLEL",
-      },
-      "type": "stage",
-      "width": 140,
-      "x": 1393,
-      "y": 14,
-    },
-    {
-      "children": [],
-      "hasTiming": true,
-      "height": 48,
-      "id": "61",
-      "isPlaceholder": false,
-      "key": "n_61",
-      "name": "B-1-2-2",
-      "shiftX": 0,
-      "shiftY": 0,
-      "stage": {
-        "children": [],
-        "id": "61",
-        "name": "B-1-2-2",
-        "state": "success",
-        "type": "PARALLEL",
       },
       "type": "stage",
       "width": 140,
@@ -9305,7 +9411,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
     {
       "destinationNodes": [
         {
-          "key": "n_10",
+          "key": "n_7",
           "x": 133,
           "y": 14,
         },
@@ -9324,7 +9430,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
     {
       "destinationNodes": [
         {
-          "key": "n_16",
+          "key": "n_10",
           "x": 273,
           "y": 14,
         },
@@ -9333,7 +9439,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       "skippedNodes": [],
       "sourceNodes": [
         {
-          "key": "n_10",
+          "key": "n_7",
           "x": 133,
           "y": 14,
         },
@@ -9342,7 +9448,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
     {
       "destinationNodes": [
         {
-          "key": "n_33",
+          "key": "n_16",
           "x": 413,
           "y": 14,
         },
@@ -9351,7 +9457,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       "skippedNodes": [],
       "sourceNodes": [
         {
-          "key": "n_16",
+          "key": "n_10",
           "x": 273,
           "y": 14,
         },
@@ -9360,7 +9466,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
     {
       "destinationNodes": [
         {
-          "key": "n_34",
+          "key": "n_33",
           "x": 553,
           "y": 14,
         },
@@ -9369,7 +9475,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       "skippedNodes": [],
       "sourceNodes": [
         {
-          "key": "n_33",
+          "key": "n_16",
           "x": 413,
           "y": 14,
         },
@@ -9378,7 +9484,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
     {
       "destinationNodes": [
         {
-          "key": "n_17",
+          "key": "n_34",
           "x": 693,
           "y": 14,
         },
@@ -9387,7 +9493,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       "skippedNodes": [],
       "sourceNodes": [
         {
-          "key": "n_34",
+          "key": "n_33",
           "x": 553,
           "y": 14,
         },
@@ -9396,7 +9502,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
     {
       "destinationNodes": [
         {
-          "key": "n_12",
+          "key": "n_17",
           "x": 833,
           "y": 14,
         },
@@ -9405,7 +9511,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       "skippedNodes": [],
       "sourceNodes": [
         {
-          "key": "n_17",
+          "key": "n_34",
           "x": 693,
           "y": 14,
         },
@@ -9414,7 +9520,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
     {
       "destinationNodes": [
         {
-          "key": "n_21",
+          "key": "n_8",
           "x": 973,
           "y": 14,
         },
@@ -9423,7 +9529,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       "skippedNodes": [],
       "sourceNodes": [
         {
-          "key": "n_12",
+          "key": "n_17",
           "x": 833,
           "y": 14,
         },
@@ -9432,7 +9538,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
     {
       "destinationNodes": [
         {
-          "key": "n_28",
+          "key": "n_12",
           "x": 1113,
           "y": 14,
         },
@@ -9441,7 +9547,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       "skippedNodes": [],
       "sourceNodes": [
         {
-          "key": "n_21",
+          "key": "n_8",
           "x": 973,
           "y": 14,
         },
@@ -9450,7 +9556,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
     {
       "destinationNodes": [
         {
-          "key": "n_55",
+          "key": "n_21",
           "x": 1253,
           "y": 14,
         },
@@ -9459,7 +9565,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       "skippedNodes": [],
       "sourceNodes": [
         {
-          "key": "n_28",
+          "key": "n_12",
           "x": 1113,
           "y": 14,
         },
@@ -9468,7 +9574,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
     {
       "destinationNodes": [
         {
-          "key": "n_60",
+          "key": "n_28",
           "x": 1393,
           "y": 14,
         },
@@ -9477,7 +9583,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       "skippedNodes": [],
       "sourceNodes": [
         {
-          "key": "n_55",
+          "key": "n_21",
           "x": 1253,
           "y": 14,
         },
@@ -9486,7 +9592,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
     {
       "destinationNodes": [
         {
-          "key": "n_61",
+          "key": "n_55",
           "x": 1533,
           "y": 14,
         },
@@ -9495,7 +9601,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       "skippedNodes": [],
       "sourceNodes": [
         {
-          "key": "n_60",
+          "key": "n_28",
           "x": 1393,
           "y": 14,
         },
@@ -9513,7 +9619,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       "skippedNodes": [],
       "sourceNodes": [
         {
-          "key": "n_61",
+          "key": "n_55",
           "x": 1533,
           "y": 14,
         },
@@ -9561,6 +9667,28 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       "children": [],
       "hasTiming": true,
       "height": 48,
+      "id": "7",
+      "isPlaceholder": false,
+      "key": "n_7",
+      "name": "BranchA",
+      "shiftX": 0,
+      "shiftY": 0,
+      "stage": {
+        "children": [],
+        "id": "7",
+        "name": "BranchA",
+        "state": "success",
+        "type": "PARALLEL",
+      },
+      "type": "stage",
+      "width": 140,
+      "x": 133,
+      "y": 14,
+    },
+    {
+      "children": [],
+      "hasTiming": true,
+      "height": 48,
       "id": "10",
       "isPlaceholder": false,
       "key": "n_10",
@@ -9576,7 +9704,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       },
       "type": "stage",
       "width": 140,
-      "x": 133,
+      "x": 273,
       "y": 14,
     },
     {
@@ -9598,7 +9726,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       },
       "type": "stage",
       "width": 140,
-      "x": 273,
+      "x": 413,
       "y": 14,
     },
     {
@@ -9620,7 +9748,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       },
       "type": "stage",
       "width": 140,
-      "x": 413,
+      "x": 553,
       "y": 14,
     },
     {
@@ -9642,7 +9770,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       },
       "type": "stage",
       "width": 140,
-      "x": 553,
+      "x": 693,
       "y": 14,
     },
     {
@@ -9664,7 +9792,29 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       },
       "type": "stage",
       "width": 140,
-      "x": 693,
+      "x": 833,
+      "y": 14,
+    },
+    {
+      "children": [],
+      "hasTiming": true,
+      "height": 48,
+      "id": "8",
+      "isPlaceholder": false,
+      "key": "n_8",
+      "name": "BranchB",
+      "shiftX": 0,
+      "shiftY": 0,
+      "stage": {
+        "children": [],
+        "id": "8",
+        "name": "BranchB",
+        "state": "success",
+        "type": "PARALLEL",
+      },
+      "type": "stage",
+      "width": 140,
+      "x": 973,
       "y": 14,
     },
     {
@@ -9686,7 +9836,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       },
       "type": "stage",
       "width": 140,
-      "x": 833,
+      "x": 1113,
       "y": 14,
     },
     {
@@ -9708,7 +9858,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       },
       "type": "stage",
       "width": 140,
-      "x": 973,
+      "x": 1253,
       "y": 14,
     },
     {
@@ -9730,7 +9880,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       },
       "type": "stage",
       "width": 140,
-      "x": 1113,
+      "x": 1393,
       "y": 14,
     },
     {
@@ -9745,54 +9895,11 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       "shiftY": 0,
       "stage": {
         "children": [],
+        "collapsedChildCount": 2,
         "id": "55",
         "name": "B-1-2",
         "state": "success",
         "type": "STAGE",
-      },
-      "type": "stage",
-      "width": 140,
-      "x": 1253,
-      "y": 14,
-    },
-    {
-      "children": [],
-      "hasTiming": true,
-      "height": 48,
-      "id": "60",
-      "isPlaceholder": false,
-      "key": "n_60",
-      "name": "B-1-2-1",
-      "shiftX": 0,
-      "shiftY": 0,
-      "stage": {
-        "children": [],
-        "id": "60",
-        "name": "B-1-2-1",
-        "state": "success",
-        "type": "PARALLEL",
-      },
-      "type": "stage",
-      "width": 140,
-      "x": 1393,
-      "y": 14,
-    },
-    {
-      "children": [],
-      "hasTiming": true,
-      "height": 48,
-      "id": "61",
-      "isPlaceholder": false,
-      "key": "n_61",
-      "name": "B-1-2-2",
-      "shiftX": 0,
-      "shiftY": 0,
-      "stage": {
-        "children": [],
-        "id": "61",
-        "name": "B-1-2-2",
-        "state": "success",
-        "type": "PARALLEL",
       },
       "type": "stage",
       "width": 140,
@@ -9839,6 +9946,22 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
   "smallLabels": [],
   "timings": [
     {
+      "key": "l_t_n_7",
+      "node": {
+        "isPlaceholder": false,
+      },
+      "stage": {
+        "children": [],
+        "id": "7",
+        "name": "BranchA",
+        "state": "success",
+        "type": "PARALLEL",
+      },
+      "text": "",
+      "x": 133,
+      "y": 69,
+    },
+    {
       "key": "l_t_n_10",
       "node": {
         "isPlaceholder": false,
@@ -9851,7 +9974,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
         "type": "STAGE",
       },
       "text": "",
-      "x": 133,
+      "x": 273,
       "y": 69,
     },
     {
@@ -9867,7 +9990,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
         "type": "PARALLEL",
       },
       "text": "",
-      "x": 273,
+      "x": 413,
       "y": 69,
     },
     {
@@ -9883,7 +10006,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
         "type": "PARALLEL",
       },
       "text": "",
-      "x": 413,
+      "x": 553,
       "y": 69,
     },
     {
@@ -9899,7 +10022,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
         "type": "PARALLEL",
       },
       "text": "",
-      "x": 553,
+      "x": 693,
       "y": 69,
     },
     {
@@ -9915,7 +10038,23 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
         "type": "PARALLEL",
       },
       "text": "",
-      "x": 693,
+      "x": 833,
+      "y": 69,
+    },
+    {
+      "key": "l_t_n_8",
+      "node": {
+        "isPlaceholder": false,
+      },
+      "stage": {
+        "children": [],
+        "id": "8",
+        "name": "BranchB",
+        "state": "success",
+        "type": "PARALLEL",
+      },
+      "text": "",
+      "x": 973,
       "y": 69,
     },
     {
@@ -9931,7 +10070,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
         "type": "STAGE",
       },
       "text": "",
-      "x": 833,
+      "x": 1113,
       "y": 69,
     },
     {
@@ -9947,7 +10086,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
         "type": "PARALLEL",
       },
       "text": "",
-      "x": 973,
+      "x": 1253,
       "y": 69,
     },
     {
@@ -9963,7 +10102,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
         "type": "STAGE",
       },
       "text": "",
-      "x": 1113,
+      "x": 1393,
       "y": 69,
     },
     {
@@ -9973,42 +10112,11 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_nestedParallel.j
       },
       "stage": {
         "children": [],
+        "collapsedChildCount": 2,
         "id": "55",
         "name": "B-1-2",
         "state": "success",
         "type": "STAGE",
-      },
-      "text": "",
-      "x": 1253,
-      "y": 69,
-    },
-    {
-      "key": "l_t_n_60",
-      "node": {
-        "isPlaceholder": false,
-      },
-      "stage": {
-        "children": [],
-        "id": "60",
-        "name": "B-1-2-1",
-        "state": "success",
-        "type": "PARALLEL",
-      },
-      "text": "",
-      "x": 1393,
-      "y": 69,
-    },
-    {
-      "key": "l_t_n_61",
-      "node": {
-        "isPlaceholder": false,
-      },
-      "stage": {
-        "children": [],
-        "id": "61",
-        "name": "B-1-2-2",
-        "state": "success",
-        "type": "PARALLEL",
       },
       "text": "",
       "x": 1533,
@@ -13153,6 +13261,28 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
           "children": [],
           "hasTiming": true,
           "height": 48,
+          "id": "8",
+          "isPlaceholder": false,
+          "key": "n_8",
+          "name": "A",
+          "shiftX": 0,
+          "shiftY": 0,
+          "stage": {
+            "children": [],
+            "id": "8",
+            "name": "A",
+            "state": "success",
+            "type": "PARALLEL",
+          },
+          "type": "stage",
+          "width": 140,
+          "x": 133,
+          "y": 14,
+        },
+        {
+          "children": [],
+          "hasTiming": true,
+          "height": 48,
           "id": "12",
           "isPlaceholder": false,
           "key": "n_12",
@@ -13168,7 +13298,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
           },
           "type": "stage",
           "width": 140,
-          "x": 133,
+          "x": 273,
           "y": 14,
         },
         {
@@ -13191,7 +13321,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
           },
           "type": "stage",
           "width": 140,
-          "x": 273,
+          "x": 413,
           "y": 14,
         },
         {
@@ -13214,7 +13344,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
           },
           "type": "stage",
           "width": 140,
-          "x": 413,
+          "x": 553,
           "y": 14,
         },
         {
@@ -13236,7 +13366,29 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
           },
           "type": "stage",
           "width": 140,
-          "x": 553,
+          "x": 693,
+          "y": 14,
+        },
+        {
+          "children": [],
+          "hasTiming": true,
+          "height": 48,
+          "id": "9",
+          "isPlaceholder": false,
+          "key": "n_9",
+          "name": "B",
+          "shiftX": 0,
+          "shiftY": 0,
+          "stage": {
+            "children": [],
+            "id": "9",
+            "name": "B",
+            "state": "unstable",
+            "type": "PARALLEL",
+          },
+          "type": "stage",
+          "width": 140,
+          "x": 833,
           "y": 14,
         },
         {
@@ -13258,7 +13410,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
           },
           "type": "stage",
           "width": 140,
-          "x": 693,
+          "x": 973,
           "y": 14,
         },
         {
@@ -13280,30 +13432,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
           },
           "type": "stage",
           "width": 140,
-          "x": 833,
-          "y": 14,
-        },
-        {
-          "children": [],
-          "hasTiming": true,
-          "height": 48,
-          "id": "49",
-          "isPlaceholder": false,
-          "key": "n_49",
-          "name": "Parallel",
-          "shiftX": 0,
-          "shiftY": 0,
-          "stage": {
-            "children": [],
-            "collapsedChildCount": 2,
-            "id": "49",
-            "name": "Parallel",
-            "state": "unstable",
-            "type": "PARALLEL_BLOCK",
-          },
-          "type": "stage",
-          "width": 140,
-          "x": 973,
+          "x": 1113,
           "y": 14,
         },
         {
@@ -13325,7 +13454,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
           },
           "type": "stage",
           "width": 140,
-          "x": 1113,
+          "x": 1253,
           "y": 14,
         },
         {
@@ -13348,7 +13477,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
           },
           "type": "stage",
           "width": 140,
-          "x": 1253,
+          "x": 1393,
           "y": 14,
         },
         {
@@ -13362,7 +13491,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
           "shiftY": 0,
           "type": "end",
           "width": 35,
-          "x": 1351,
+          "x": 1491,
           "y": 14,
         },
       ],
@@ -13375,7 +13504,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       "shiftX": 35,
       "shiftY": 0,
       "type": "root",
-      "width": 1386,
+      "width": 1526,
       "x": 0,
       "y": 14,
     },
@@ -13398,6 +13527,28 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       "children": [],
       "hasTiming": true,
       "height": 48,
+      "id": "8",
+      "isPlaceholder": false,
+      "key": "n_8",
+      "name": "A",
+      "shiftX": 0,
+      "shiftY": 0,
+      "stage": {
+        "children": [],
+        "id": "8",
+        "name": "A",
+        "state": "success",
+        "type": "PARALLEL",
+      },
+      "type": "stage",
+      "width": 140,
+      "x": 133,
+      "y": 14,
+    },
+    {
+      "children": [],
+      "hasTiming": true,
+      "height": 48,
       "id": "12",
       "isPlaceholder": false,
       "key": "n_12",
@@ -13413,7 +13564,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       },
       "type": "stage",
       "width": 140,
-      "x": 133,
+      "x": 273,
       "y": 14,
     },
     {
@@ -13436,7 +13587,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       },
       "type": "stage",
       "width": 140,
-      "x": 273,
+      "x": 413,
       "y": 14,
     },
     {
@@ -13459,7 +13610,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       },
       "type": "stage",
       "width": 140,
-      "x": 413,
+      "x": 553,
       "y": 14,
     },
     {
@@ -13481,7 +13632,29 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       },
       "type": "stage",
       "width": 140,
-      "x": 553,
+      "x": 693,
+      "y": 14,
+    },
+    {
+      "children": [],
+      "hasTiming": true,
+      "height": 48,
+      "id": "9",
+      "isPlaceholder": false,
+      "key": "n_9",
+      "name": "B",
+      "shiftX": 0,
+      "shiftY": 0,
+      "stage": {
+        "children": [],
+        "id": "9",
+        "name": "B",
+        "state": "unstable",
+        "type": "PARALLEL",
+      },
+      "type": "stage",
+      "width": 140,
+      "x": 833,
       "y": 14,
     },
     {
@@ -13503,7 +13676,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       },
       "type": "stage",
       "width": 140,
-      "x": 693,
+      "x": 973,
       "y": 14,
     },
     {
@@ -13525,30 +13698,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       },
       "type": "stage",
       "width": 140,
-      "x": 833,
-      "y": 14,
-    },
-    {
-      "children": [],
-      "hasTiming": true,
-      "height": 48,
-      "id": "49",
-      "isPlaceholder": false,
-      "key": "n_49",
-      "name": "Parallel",
-      "shiftX": 0,
-      "shiftY": 0,
-      "stage": {
-        "children": [],
-        "collapsedChildCount": 2,
-        "id": "49",
-        "name": "Parallel",
-        "state": "unstable",
-        "type": "PARALLEL_BLOCK",
-      },
-      "type": "stage",
-      "width": 140,
-      "x": 973,
+      "x": 1113,
       "y": 14,
     },
     {
@@ -13570,7 +13720,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       },
       "type": "stage",
       "width": 140,
-      "x": 1113,
+      "x": 1253,
       "y": 14,
     },
     {
@@ -13593,7 +13743,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       },
       "type": "stage",
       "width": 140,
-      "x": 1253,
+      "x": 1393,
       "y": 14,
     },
     {
@@ -13607,7 +13757,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       "shiftY": 0,
       "type": "end",
       "width": 35,
-      "x": 1351,
+      "x": 1491,
       "y": 14,
     },
   ],
@@ -13617,7 +13767,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
     {
       "destinationNodes": [
         {
-          "key": "n_12",
+          "key": "n_8",
           "x": 133,
           "y": 14,
         },
@@ -13636,7 +13786,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
     {
       "destinationNodes": [
         {
-          "key": "n_26",
+          "key": "n_12",
           "x": 273,
           "y": 14,
         },
@@ -13645,7 +13795,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       "skippedNodes": [],
       "sourceNodes": [
         {
-          "key": "n_12",
+          "key": "n_8",
           "x": 133,
           "y": 14,
         },
@@ -13654,7 +13804,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
     {
       "destinationNodes": [
         {
-          "key": "n_67",
+          "key": "n_26",
           "x": 413,
           "y": 14,
         },
@@ -13663,7 +13813,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       "skippedNodes": [],
       "sourceNodes": [
         {
-          "key": "n_26",
+          "key": "n_12",
           "x": 273,
           "y": 14,
         },
@@ -13672,7 +13822,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
     {
       "destinationNodes": [
         {
-          "key": "n_99",
+          "key": "n_67",
           "x": 553,
           "y": 14,
         },
@@ -13681,7 +13831,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       "skippedNodes": [],
       "sourceNodes": [
         {
-          "key": "n_67",
+          "key": "n_26",
           "x": 413,
           "y": 14,
         },
@@ -13690,7 +13840,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
     {
       "destinationNodes": [
         {
-          "key": "n_14",
+          "key": "n_99",
           "x": 693,
           "y": 14,
         },
@@ -13699,7 +13849,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       "skippedNodes": [],
       "sourceNodes": [
         {
-          "key": "n_99",
+          "key": "n_67",
           "x": 553,
           "y": 14,
         },
@@ -13708,7 +13858,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
     {
       "destinationNodes": [
         {
-          "key": "n_28",
+          "key": "n_9",
           "x": 833,
           "y": 14,
         },
@@ -13717,7 +13867,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       "skippedNodes": [],
       "sourceNodes": [
         {
-          "key": "n_14",
+          "key": "n_99",
           "x": 693,
           "y": 14,
         },
@@ -13726,7 +13876,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
     {
       "destinationNodes": [
         {
-          "key": "n_49",
+          "key": "n_14",
           "x": 973,
           "y": 14,
         },
@@ -13735,7 +13885,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       "skippedNodes": [],
       "sourceNodes": [
         {
-          "key": "n_28",
+          "key": "n_9",
           "x": 833,
           "y": 14,
         },
@@ -13744,7 +13894,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
     {
       "destinationNodes": [
         {
-          "key": "n_85",
+          "key": "n_28",
           "x": 1113,
           "y": 14,
         },
@@ -13753,7 +13903,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       "skippedNodes": [],
       "sourceNodes": [
         {
-          "key": "n_49",
+          "key": "n_14",
           "x": 973,
           "y": 14,
         },
@@ -13762,7 +13912,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
     {
       "destinationNodes": [
         {
-          "key": "n_10",
+          "key": "n_85",
           "x": 1253,
           "y": 14,
         },
@@ -13771,8 +13921,26 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       "skippedNodes": [],
       "sourceNodes": [
         {
-          "key": "n_85",
+          "key": "n_28",
           "x": 1113,
+          "y": 14,
+        },
+      ],
+    },
+    {
+      "destinationNodes": [
+        {
+          "key": "n_10",
+          "x": 1393,
+          "y": 14,
+        },
+      ],
+      "hasBranchLabels": false,
+      "skippedNodes": [],
+      "sourceNodes": [
+        {
+          "key": "n_85",
+          "x": 1253,
           "y": 14,
         },
       ],
@@ -13782,7 +13950,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
         {
           "isPlaceholder": true,
           "key": "end-node",
-          "x": 1351,
+          "x": 1491,
           "y": 14,
         },
       ],
@@ -13791,14 +13959,14 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       "sourceNodes": [
         {
           "key": "n_10",
-          "x": 1253,
+          "x": 1393,
           "y": 14,
         },
       ],
     },
   ],
   "measuredHeight": 62,
-  "measuredWidth": 1386,
+  "measuredWidth": 1526,
   "nodes": [
     {
       "children": [],
@@ -13819,6 +13987,28 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       "children": [],
       "hasTiming": true,
       "height": 48,
+      "id": "8",
+      "isPlaceholder": false,
+      "key": "n_8",
+      "name": "A",
+      "shiftX": 0,
+      "shiftY": 0,
+      "stage": {
+        "children": [],
+        "id": "8",
+        "name": "A",
+        "state": "success",
+        "type": "PARALLEL",
+      },
+      "type": "stage",
+      "width": 140,
+      "x": 133,
+      "y": 14,
+    },
+    {
+      "children": [],
+      "hasTiming": true,
+      "height": 48,
       "id": "12",
       "isPlaceholder": false,
       "key": "n_12",
@@ -13834,7 +14024,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       },
       "type": "stage",
       "width": 140,
-      "x": 133,
+      "x": 273,
       "y": 14,
     },
     {
@@ -13857,7 +14047,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       },
       "type": "stage",
       "width": 140,
-      "x": 273,
+      "x": 413,
       "y": 14,
     },
     {
@@ -13880,7 +14070,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       },
       "type": "stage",
       "width": 140,
-      "x": 413,
+      "x": 553,
       "y": 14,
     },
     {
@@ -13902,7 +14092,29 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       },
       "type": "stage",
       "width": 140,
-      "x": 553,
+      "x": 693,
+      "y": 14,
+    },
+    {
+      "children": [],
+      "hasTiming": true,
+      "height": 48,
+      "id": "9",
+      "isPlaceholder": false,
+      "key": "n_9",
+      "name": "B",
+      "shiftX": 0,
+      "shiftY": 0,
+      "stage": {
+        "children": [],
+        "id": "9",
+        "name": "B",
+        "state": "unstable",
+        "type": "PARALLEL",
+      },
+      "type": "stage",
+      "width": 140,
+      "x": 833,
       "y": 14,
     },
     {
@@ -13924,7 +14136,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       },
       "type": "stage",
       "width": 140,
-      "x": 693,
+      "x": 973,
       "y": 14,
     },
     {
@@ -13946,30 +14158,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       },
       "type": "stage",
       "width": 140,
-      "x": 833,
-      "y": 14,
-    },
-    {
-      "children": [],
-      "hasTiming": true,
-      "height": 48,
-      "id": "49",
-      "isPlaceholder": false,
-      "key": "n_49",
-      "name": "Parallel",
-      "shiftX": 0,
-      "shiftY": 0,
-      "stage": {
-        "children": [],
-        "collapsedChildCount": 2,
-        "id": "49",
-        "name": "Parallel",
-        "state": "unstable",
-        "type": "PARALLEL_BLOCK",
-      },
-      "type": "stage",
-      "width": 140,
-      "x": 973,
+      "x": 1113,
       "y": 14,
     },
     {
@@ -13991,7 +14180,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       },
       "type": "stage",
       "width": 140,
-      "x": 1113,
+      "x": 1253,
       "y": 14,
     },
     {
@@ -14014,7 +14203,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       },
       "type": "stage",
       "width": 140,
-      "x": 1253,
+      "x": 1393,
       "y": 14,
     },
     {
@@ -14028,12 +14217,28 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
       "shiftY": 0,
       "type": "end",
       "width": 35,
-      "x": 1351,
+      "x": 1491,
       "y": 14,
     },
   ],
   "smallLabels": [],
   "timings": [
+    {
+      "key": "l_t_n_8",
+      "node": {
+        "isPlaceholder": false,
+      },
+      "stage": {
+        "children": [],
+        "id": "8",
+        "name": "A",
+        "state": "success",
+        "type": "PARALLEL",
+      },
+      "text": "",
+      "x": 133,
+      "y": 69,
+    },
     {
       "key": "l_t_n_12",
       "node": {
@@ -14047,7 +14252,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
         "type": "STAGE",
       },
       "text": "",
-      "x": 133,
+      "x": 273,
       "y": 69,
     },
     {
@@ -14064,7 +14269,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
         "type": "STAGE",
       },
       "text": "",
-      "x": 273,
+      "x": 413,
       "y": 69,
     },
     {
@@ -14081,7 +14286,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
         "type": "STAGE",
       },
       "text": "",
-      "x": 413,
+      "x": 553,
       "y": 69,
     },
     {
@@ -14097,7 +14302,23 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
         "type": "STAGE",
       },
       "text": "",
-      "x": 553,
+      "x": 693,
+      "y": 69,
+    },
+    {
+      "key": "l_t_n_9",
+      "node": {
+        "isPlaceholder": false,
+      },
+      "stage": {
+        "children": [],
+        "id": "9",
+        "name": "B",
+        "state": "unstable",
+        "type": "PARALLEL",
+      },
+      "text": "",
+      "x": 833,
       "y": 69,
     },
     {
@@ -14113,7 +14334,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
         "type": "STAGE",
       },
       "text": "",
-      "x": 693,
+      "x": 973,
       "y": 69,
     },
     {
@@ -14129,24 +14350,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
         "type": "STAGE",
       },
       "text": "",
-      "x": 833,
-      "y": 69,
-    },
-    {
-      "key": "l_t_n_49",
-      "node": {
-        "isPlaceholder": false,
-      },
-      "stage": {
-        "children": [],
-        "collapsedChildCount": 2,
-        "id": "49",
-        "name": "Parallel",
-        "state": "unstable",
-        "type": "PARALLEL_BLOCK",
-      },
-      "text": "",
-      "x": 973,
+      "x": 1113,
       "y": 69,
     },
     {
@@ -14162,7 +14366,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
         "type": "STAGE",
       },
       "text": "",
-      "x": 1113,
+      "x": 1253,
       "y": 69,
     },
     {
@@ -14179,7 +14383,7 @@ exports[`NestedPipelineGraphLayout > nestedGraphLayout > gh1155_smokeTest.jenkin
         "type": "PARALLEL",
       },
       "text": "",
-      "x": 1253,
+      "x": 1393,
       "y": 69,
     },
   ],

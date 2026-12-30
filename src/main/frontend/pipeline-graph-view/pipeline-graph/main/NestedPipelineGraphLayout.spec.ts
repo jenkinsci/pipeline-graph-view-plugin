@@ -268,9 +268,9 @@ describe("selectCollapsedStages", () => {
       ]),
       stage("X"),
       stage("Build", [
-        parallel("MSVC", [stage("MSVC Compile"), stage("MSVC Test")]),
-        parallel("GCC", [stage("GCC Compile"), stage("GCC Test")]),
-        parallel("Clang", [stage("Clang Compile"), stage("Clang Test")]),
+        parallel("MSVC", [stage("Compile"), stage("Test")]),
+        parallel("GCC", [stage("Compile"), stage("Test")]),
+        parallel("Clang", [stage("Compile"), stage("Test")]),
       ]),
       stage("Verify"),
     ];
@@ -283,12 +283,15 @@ describe("selectCollapsedStages", () => {
       "GChecks",
       "RChecks",
       "X",
-      "MSVC Compile",
-      "MSVC Test",
-      "GCC Compile",
-      "GCC Test",
-      "Clang Compile",
-      "Clang Test",
+      "MSVC",
+      "Compile",
+      "Test",
+      "GCC",
+      "Compile",
+      "Test",
+      "Clang",
+      "Compile",
+      "Test",
       "Verify",
     ]);
   });
@@ -318,7 +321,7 @@ describe("selectCollapsedStages", () => {
 
   it("expands a whole level before going deeper", () => {
     // Expanding both parallel stages needs 9 columns; each branch of
-    // "Build" would need 1 more.
+    // "Build" would need 2 more.
     expect(names(selectCollapsedStages(issueExample(), 9))).toEqual([
       "Bootstrap",
       "Add M.",
@@ -333,16 +336,18 @@ describe("selectCollapsedStages", () => {
   });
 
   it("expands as many stages of a level as fit, in stage order", () => {
-    expect(names(selectCollapsedStages(issueExample(), 11))).toEqual([
+    expect(names(selectCollapsedStages(issueExample(), 13))).toEqual([
       "Bootstrap",
       "Add M.",
       "GChecks",
       "RChecks",
       "X",
-      "MSVC Compile",
-      "MSVC Test",
-      "GCC Compile",
-      "GCC Test",
+      "MSVC",
+      "Compile",
+      "Test",
+      "GCC",
+      "Compile",
+      "Test",
       "Clang",
       "Verify",
     ]);
@@ -370,6 +375,20 @@ describe("selectCollapsedStages", () => {
     // "A" fits (3 columns) but "B" does not (7 columns), so "A1" stays
     // collapsed even though it would fit on its own.
     expect(names(selectCollapsedStages(stages, 5))).toEqual(["A", "A1", "B"]);
+  });
+
+  it("keeps the branch name when a branch wraps further parallel branches", () => {
+    const platform = (name: string) =>
+      parallel(name, [parallel("Smoke"), parallel("Integration")]);
+    const stages = [stage("Test", [platform("Windows"), platform("Linux")])];
+    expect(names(selectCollapsedStages(stages, 6))).toEqual([
+      "Windows",
+      "Smoke",
+      "Integration",
+      "Linux",
+      "Smoke",
+      "Integration",
+    ]);
   });
 
   it("keeps sequential parent stages next to their children", () => {

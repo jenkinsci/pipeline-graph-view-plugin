@@ -12,6 +12,7 @@ import hudson.model.Result;
 import hudson.model.User;
 import hudson.security.ACL;
 import hudson.security.ACLContext;
+import io.jenkins.plugins.pipelinegraphview.PipelineGraphViewUserProperty;
 import io.jenkins.plugins.pipelinegraphview.utils.PipelineGraphViewCache;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +34,8 @@ import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 @WithJenkins
 class StageDurationsActionTest {
 
+    private static final String DURATIONS_TAB = "a[href$='/multi-pipeline-graph/durations']";
+
     private JenkinsRule j;
     private WorkflowJob job;
 
@@ -44,43 +47,56 @@ class StageDurationsActionTest {
         job.setDefinition(new CpsFlowDefinition("stage('Build') { echo 'hi' }", true));
     }
 
+    private static void pinHistory(User user) throws Exception {
+        var preferences = new PipelineGraphViewUserProperty();
+        preferences.setPinStageHistory(true);
+        user.addProperty(preferences);
+    }
+
     @Test
-    void inTheOverflowMenuOfTheNewJobPage() throws Exception {
-        userWithNewJobPage("alice", true);
+    void defaultsToTheMenuForOtherUsers() throws Exception {
+        pinHistory(userWithNewJobPage("alice", true));
+        try (ACLContext ignored = ACL.as(userWithNewJobPage("bob", true))) {
+            assertThat(job.getAction(StageDurationsAction.class), notNullValue());
+        }
+    }
+
+    @Test
+    void pinnedUsersGetATabInsteadOfTheMenuItem() throws Exception {
+        User alice = userWithNewJobPage("alice", true);
+        pinHistory(alice);
+        try (ACLContext ignored = ACL.as(alice)) {
+            assertThat(job.getAction(StageHistoryTab.class), notNullValue());
+            assertThat(job.getAction(StageDurationsAction.class), nullValue());
+        }
+    }
+
+    @Test
+    void linksToStageDurationsFromTheNewJobPage() throws Exception {
+        pinHistory(userWithNewJobPage("alice", true));
 
         try (JenkinsRule.WebClient wc = j.createWebClient().login("alice")) {
-            JSONObject menu =
-                    JSONObject.fromObject(wc.goTo("job/example/contextMenu?menu-only=true", "application/json")
-                            .getWebResponse()
-                            .getContentAsString());
-            JSONObject item = findItem(menu, "Stage durations");
-            assertThat(item, notNullValue());
-            assertThat(item.getJSONObject("event").getString("url"), is("multi-pipeline-graph/durations"));
+            wc.getOptions().setJavaScriptEnabled(false);
+            HtmlPage page = wc.goTo(job.getUrl());
+            var link = page.querySelector(DURATIONS_TAB);
+            assertThat(link, notNullValue());
+            assertThat(link.getTextContent(), containsString("Stage history"));
         }
     }
 
     @Test
     void notOfferedOnTheClassicJobPage() throws Exception {
         User bob = userWithNewJobPage("bob", false);
+        pinHistory(bob);
 
         try (ACLContext ignored = ACL.as(bob)) {
             assertThat(new StageDurationsActionFactory().createFor(job), empty());
         }
     }
 
-    private static JSONObject findItem(JSONObject menu, String displayName) {
-        for (Object o : menu.getJSONArray("items")) {
-            JSONObject item = (JSONObject) o;
-            if (displayName.equals(item.optString("displayName"))) {
-                return item;
-            }
-        }
-        return null;
-    }
-
     @Test
     void durationsPageShowsANoticeWithoutBuilds() throws Exception {
-        userWithNewJobPage("alice", true);
+        pinHistory(userWithNewJobPage("alice", true));
 
         try (JenkinsRule.WebClient wc = j.createWebClient().login("alice")) {
             HtmlPage page = wc.getPage(job, "multi-pipeline-graph/durations");
@@ -91,7 +107,7 @@ class StageDurationsActionTest {
 
     @Test
     void durationsPageRenders() throws Exception {
-        userWithNewJobPage("alice", true);
+        pinHistory(userWithNewJobPage("alice", true));
         j.buildAndAssertSuccess(job);
 
         try (JenkinsRule.WebClient wc = j.createWebClient().login("alice")) {

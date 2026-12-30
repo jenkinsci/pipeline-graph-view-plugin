@@ -3,6 +3,7 @@ package io.jenkins.plugins.pipelinegraphview.multipipelinegraphview;
 import edu.umd.cs.findbugs.annotations.NonNull;
 import hudson.Extension;
 import hudson.model.Action;
+import io.jenkins.plugins.pipelinegraphview.PipelineGraphViewUserProperty;
 import java.util.Collection;
 import java.util.List;
 import jenkins.model.TransientActionFactory;
@@ -10,7 +11,7 @@ import jenkins.model.experimentalflags.UserExperimentalFlag;
 import org.jenkinsci.plugins.workflow.job.WorkflowJob;
 
 /**
- * Adds "Stage durations" to the new job page's overflow menu.
+ * Offers Stage history in the menu or as a pinned tab on the new job page.
  */
 @Extension
 public class StageDurationsActionFactory extends TransientActionFactory<WorkflowJob> {
@@ -27,6 +28,9 @@ public class StageDurationsActionFactory extends TransientActionFactory<Workflow
         if (!Boolean.TRUE.equals(
                 UserExperimentalFlag.getFlagValueForCurrentUser(MultiPipelineGraphViewAction.NEW_JOB_PAGE_FLAG))) {
             return List.of();
+        }
+        if (PipelineGraphViewUserProperty.pinStageHistoryForCurrentUser()) {
+            return List.of(new StageHistoryTab(target));
         }
         return List.of(new StageDurationsAction());
     }

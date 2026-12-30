@@ -35,9 +35,9 @@ Under _Manage Jenkins → Appearance_, administrators can enable either of these
 - _Show pipeline stages on job page_ adds a _Stages_ section to the classic job page.
 - _Show pipeline graph on build page_ adds the graph to each Pipeline build's page.
 
-### Stage durations
+### Stage history
 
-To compare how long each stage took across recent builds, and see when one got slower or faster, enable _New job page_ in your user's _Experiments_ settings. Then open _Stage durations_ from the job page's overflow menu (⋯).
+Open _Stage history_ from the Pipeline job's overflow menu (⋯) to compare stages across builds. To keep it visible, select _Pin Stage history as a tab on Pipeline job pages_ under _Appearance → Pipeline Graph View_ in your user settings. Clear the checkbox to return it to the menu. This preference only affects your account and requires the new job page.
 
 Search and filter the builds the same way as on the job page, by name, number, description, parameter value or status, and use the arrows below the table to move to older and newer builds. Stages are compared with the earlier builds that match, so filtering by _Success_ leaves failed builds out of the comparison.
 

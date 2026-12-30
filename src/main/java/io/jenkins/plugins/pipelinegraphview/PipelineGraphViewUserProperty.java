@@ -20,6 +20,21 @@ public class PipelineGraphViewUserProperty extends UserProperty {
     private boolean showStageNames;
     private boolean showStageDurations;
     private boolean topLevelStagesOnly;
+    private boolean pinStageHistory;
+
+    public boolean isPinStageHistory() {
+        return pinStageHistory;
+    }
+
+    @DataBoundSetter
+    public void setPinStageHistory(boolean pinStageHistory) {
+        this.pinStageHistory = pinStageHistory;
+    }
+
+    public static boolean pinStageHistoryForCurrentUser() {
+        PipelineGraphViewUserProperty property = forCurrentUser();
+        return property != null && property.isPinStageHistory();
+    }
 
     @DataBoundConstructor
     public PipelineGraphViewUserProperty() {}

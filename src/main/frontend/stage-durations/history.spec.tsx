@@ -35,7 +35,10 @@ function respond(url: string): Response {
   const start = Number(params.get("start") ?? Infinity);
   const statuses = params.get("status")?.split(",");
   const search = params.get("search") ?? "";
-  const candidates = builds.filter(({ id }) => id <= start);
+  const compare = params.get("compare")?.split(",");
+  const candidates = builds.filter(
+    ({ id }) => id <= start && (!compare || compare.includes(String(id))),
+  );
   const matching = candidates
     .slice(0, 100)
     .filter(
@@ -100,9 +103,51 @@ afterEach(() => {
 });
 
 describe("moving through history", () => {
-  it("passes a bookmarked comparison through as one search", async () => {
-    await open("?search=%2312%2C+%235");
-    expect(new URLSearchParams(requests[0]).get("search")).toBe("#12, #5");
+  it("shows the entire bookmarked selection, ignoring page size", async () => {
+    await open("?compare=" + range(12, 1).join(","));
+    expect(shown()).toEqual(names(range(12, 1)));
+    expect(screen.queryByRole("button", { name: "Older builds" })).toBeNull();
+    expect(screen.queryByLabelText("Builds to show")).toBeNull();
+    fireEvent.click(button("Remove build #12"));
+    await passTime(0);
+    expect(shown()).toEqual(names(range(11, 1)));
+  });
+
+  it("puts the exact build before more recent substring matches", async () => {
+    await open();
+    fireEvent.click(button("Compare builds"));
+    const field = screen.getByRole("combobox", { name: "Find a build" });
+    fireEvent.change(field, { target: { value: "#1" } });
+    await passTime(200);
+    fireEvent.keyDown(field, { key: "Enter" });
+    await passTime(0);
+    expect(shown()).toEqual(["#1"]);
+  });
+
+  it("only compares confirmed suggestions and restores browsing on exit", async () => {
+    await open();
+    fireEvent.click(button("Compare builds"));
+    const field = screen.getByRole("combobox", { name: "Find a build" });
+    fireEvent.change(field, { target: { value: "#19" } });
+    await passTime(200);
+    expect(shown()).toEqual(names(range(40, 31)));
+    fireEvent.keyDown(field, { key: "Enter" });
+    await passTime(200);
+    expect(shown()).toEqual(["#19"]);
+    fireEvent.change(field, { target: { value: "#12," } });
+    await passTime(200);
+    expect(shown()).toEqual(["#19"]);
+    fireEvent.change(field, { target: { value: "#12" } });
+    await passTime(200);
+    fireEvent.click(screen.getByRole("option"));
+    await passTime(0);
+    expect(shown()).toEqual(["#12", "#19"]);
+    expect(new URLSearchParams(window.location.search).get("compare")).toBe(
+      "19,12",
+    );
+    fireEvent.click(button("Exit comparison"));
+    await passTime(0);
+    expect(shown()).toEqual(names(range(40, 31)));
   });
 
   it("goes back from the oldest build shown and forward again", async () => {

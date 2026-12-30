@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 import jenkins.model.experimentalflags.UserExperimentalFlag;
 import jenkins.widgets.HistoryPageFilter;
 import org.jenkins.ui.icon.IconSpec;
@@ -109,7 +110,7 @@ public class MultiPipelineGraphViewAction implements Action, IconSpec {
         WorkflowRun run;
         try {
             int ceiling = start == null ? Integer.MAX_VALUE : positiveNumber(start);
-            Set<Integer> numbers = comparisonNumbers(search);
+            Set<Integer> numbers = comparisonNumbers(req.getParameter("compare"));
             if (numbers.isEmpty()) {
                 run = start == null ? target.getLastBuild() : target.getNearestOldBuild(ceiling);
             } else {
@@ -120,7 +121,7 @@ public class MultiPipelineGraphViewAction implements Action, IconSpec {
                         .filter(Objects::nonNull)
                         .iterator();
                 run = selected.hasNext() ? selected.next() : null;
-                search = null;
+                if (search != null) throw new IllegalArgumentException();
             }
             statuses = statuses(req.getParameter("status"));
         } catch (IllegalArgumentException e) {
@@ -160,25 +161,20 @@ public class MultiPipelineGraphViewAction implements Action, IconSpec {
         PipelineJsonWriter.write(pipelineRuns, rsp.getOutputStream());
     }
 
-    /** Only a complete list such as "#12, #5" opts into exact comparison. */
-    private static Set<Integer> comparisonNumbers(String search) {
-        if (search == null || !search.contains(",")) {
-            return Set.of();
-        }
-        String[] parts = search.split(",", MAX_RUNS + 1);
-        if (parts.length > MAX_RUNS) {
+    private static final Pattern BUILD_NUMBER = Pattern.compile("[1-9][0-9]{0,8}");
+
+    private static Set<Integer> comparisonNumbers(String value) {
+        if (value == null) {
             return Set.of();
         }
         Set<Integer> numbers = new TreeSet<>(Comparator.reverseOrder());
-        for (String part : parts) {
-            String token = part.trim();
-            if (!token.matches("#[1-9][0-9]{0,9}")) {
-                return Set.of();
+        for (String token : value.split(",", -1)) {
+            if (!BUILD_NUMBER.matcher(token).matches()) {
+                throw new IllegalArgumentException();
             }
-            try {
-                numbers.add(Integer.valueOf(token.substring(1)));
-            } catch (NumberFormatException ex) {
-                return Set.of();
+            numbers.add(Integer.valueOf(token));
+            if (numbers.size() > MAX_RUNS) {
+                throw new IllegalArgumentException();
             }
         }
         return numbers;

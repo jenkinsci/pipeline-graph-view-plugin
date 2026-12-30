@@ -170,13 +170,43 @@ class StageDurationsActionTest {
             assertThat(ids(wc, "search=%232"), contains("2"));
             assertThat(ids(wc, "search=5"), contains("5"));
             assertThat(ids(wc, "search=%231"), contains("12", "11", "10", "1"));
-            assertThat(ids(wc, "search=%231,%20%2312,%231"), contains("12", "1"));
-            assertThat(ids(wc, "search=%2312,%231&start=11"), contains("1"));
-            assertThat(ids(wc, "search=%2399,%235&status=success"), contains("5"));
-            assertThat(ids(wc, "search=%2312,%235&status=failure"), empty());
             assertThat(ids(wc, "search=candidate"), contains("3"));
             assertThat(ids(wc, "search=v1.0&status=success"), contains("5"));
             assertThat(ids(wc, "search=v1.0&status=failure"), empty());
+        }
+    }
+
+    @Test
+    void comparesExactBuildsWithoutScanningIntermediateRuns() throws Exception {
+        for (int i = 0; i < 12; i++) {
+            j.buildAndAssertSuccess(job);
+        }
+        int previous = MultiPipelineGraphViewAction.maxScanned;
+        MultiPipelineGraphViewAction.maxScanned = 2;
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            WebResponse response = runs(wc, "compare=12,1");
+            assertThat(ids(response), contains("12", "1"));
+            assertThat(response.getResponseHeaderValue("X-Next-Build"), nullValue());
+            assertThat(ids(wc, "compare=1,12,1&start=11"), contains("1"));
+            assertThat(ids(wc, "compare=99,5&status=success"), contains("5"));
+            assertThat(ids(wc, "compare=12,5&status=failure"), empty());
+            assertThat(ids(wc, "compare=12,5&limit=1"), contains("12"));
+            assertThat(ids(wc, "compare=" + "1,".repeat(50) + "12"), contains("12", "1"));
+        } finally {
+            MultiPipelineGraphViewAction.maxScanned = previous;
+        }
+    }
+
+    @Test
+    void rejectsInvalidComparisons() throws Exception {
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            for (String invalid : List.of("", "1,", "1,0", "2,a", "1000000000", "1&search=test")) {
+                wc.assertFails(RUNS + "compare=" + invalid, 400);
+            }
+            String tooMany = java.util.stream.IntStream.rangeClosed(1, 51)
+                    .mapToObj(Integer::toString)
+                    .collect(java.util.stream.Collectors.joining(","));
+            wc.assertFails(RUNS + "compare=" + tooMany, 400);
         }
     }
 

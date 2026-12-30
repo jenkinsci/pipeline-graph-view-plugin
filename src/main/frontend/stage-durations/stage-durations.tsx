@@ -101,6 +101,7 @@ function writeOptions({ builds, filter, changedOnly, stage }: Options) {
 
 /** Which builds are shown. */
 interface History {
+  selected: string[];
   search: string;
   /** The statuses to show, or every status when there are none. */
   statuses: Result[];
@@ -122,6 +123,13 @@ function readHistory(): History {
   const statuses = params.get("status")?.split(",") ?? [];
   const start = params.get("start") ?? "";
   return {
+    selected: [
+      ...new Set(
+        (params.get("compare") ?? "")
+          .split(",")
+          .filter((id) => /^[1-9]\d{0,8}$/.test(id)),
+      ),
+    ].slice(0, 50),
     search: params.get("search") ?? "",
     statuses: STATUS_FILTERS.map(([status]) => status).filter((status) =>
       statuses.includes(status),
@@ -130,9 +138,10 @@ function readHistory(): History {
   };
 }
 
-function writeHistory({ search, statuses, starts }: History) {
+function writeHistory({ search, statuses, starts, selected }: History) {
   setParams({
     search,
+    compare: selected.join(","),
     status: statuses.join(","),
     start: starts[starts.length - 1],
   });
@@ -162,17 +171,21 @@ export default function StageDurations({ jobPath }: { jobPath: string }) {
   );
   const messages = useMessages();
 
-  const { search, statuses, starts } = history;
+  const { search, statuses, starts, selected } = history;
+  const [comparing, setComparing] = useState(selected.length > 0);
+  const comparingRuns = selected.length > 0;
+  const delayedSearch = useDelayed(search, SEARCH_DELAY_MILLIS);
   const {
     runs = NO_RUNS,
     loading,
     failed,
   } = useBuildHistory(
     jobPath,
-    options.builds + HISTORY_BUILDS,
-    useDelayed(search, SEARCH_DELAY_MILLIS),
-    statuses.join(","),
-    starts[starts.length - 1],
+    comparingRuns ? 50 : options.builds + HISTORY_BUILDS,
+    comparingRuns ? "" : delayedSearch,
+    comparingRuns ? "" : statuses.join(","),
+    comparingRuns ? undefined : starts[starts.length - 1],
+    selected.join(","),
   );
 
   // Builds' stages arrive one request at a time, so they're gathered up and passed on together
@@ -219,7 +232,7 @@ export default function StageDurations({ jobPath }: { jobPath: string }) {
       setHistory({ ...history, starts });
     }
   };
-  const pages = (older || starts.length > 0) && (
+  const pages = !comparingRuns && (older || starts.length > 0) && (
     <div className="pgv-stage-durations__pages">
       <PageButton
         label={messages.format(LocalizedMessageKey.stageDurationsOlderBuilds)}
@@ -239,14 +252,37 @@ export default function StageDurations({ jobPath }: { jobPath: string }) {
   return (
     <>
       <Controls>
-        <BuildSearch
-          search={search}
-          statuses={statuses}
-          loading={loading}
-          onChange={(changed) =>
-            setHistory({ ...history, ...changed, starts: [] })
-          }
-        />
+        <button
+          type="button"
+          className="jenkins-button"
+          aria-pressed={comparing}
+          onClick={() => {
+            if (comparing) setHistory({ ...history, selected: [] });
+            setComparing(!comparing);
+          }}
+        >
+          {messages.format(
+            comparing
+              ? LocalizedMessageKey.stageDurationsExitCompare
+              : LocalizedMessageKey.stageDurationsCompare,
+          )}
+        </button>
+        {comparing ? (
+          <BuildPicker
+            jobPath={jobPath}
+            selected={selected}
+            onSelect={(ids) => setHistory({ ...history, selected: ids })}
+          />
+        ) : (
+          <BuildSearch
+            search={search}
+            statuses={statuses}
+            loading={loading}
+            onChange={(changed) =>
+              setHistory({ ...history, ...changed, starts: [] })
+            }
+          />
+        )}
       </Controls>
       {failed && (
         <div className="jenkins-alert jenkins-alert-danger" role="alert">
@@ -266,7 +302,8 @@ export default function StageDurations({ jobPath }: { jobPath: string }) {
           runs={runs}
           stagesByRun={stagesByRun}
           jobPath={jobPath}
-          options={options}
+          options={comparingRuns ? { ...options, builds: 50 } : options}
+          comparing={comparingRuns}
           onOptions={onOptions}
           loading={loading}
           pages={pages}
@@ -329,6 +366,163 @@ function PageButton({
 function Controls({ children }: { children: ReactNode }) {
   const controls = document.getElementById("stage-durations-controls");
   return controls ? createPortal(children, controls) : children;
+}
+
+function BuildPicker({
+  jobPath,
+  selected,
+  onSelect,
+}: {
+  jobPath: string;
+  selected: string[];
+  onSelect: (ids: string[]) => void;
+}) {
+  const messages = useMessages();
+  const list = useId();
+  const [query, setQuery] = useState("");
+  const [active, setActive] = useState(0);
+  const [open, setOpen] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const term = useDelayed(query, SEARCH_DELAY_MILLIS);
+  // An exact match can be much older than the first page of substring matches.
+  const number = term.trim().match(/^#?([1-9]\d{0,8})$/)?.[1];
+  const exactBuild = useBuildHistory(
+    jobPath,
+    1,
+    "",
+    "",
+    undefined,
+    number,
+    open && !!number,
+  );
+  const {
+    runs = [],
+    loading,
+    failed,
+  } = useBuildHistory(jobPath, 50, term, "", undefined, "", open);
+  const match = exactBuild.runs?.find((run) => run.id === number);
+  const candidates = match
+    ? [match, ...runs.filter((run) => run.id !== number)]
+    : runs;
+  const choices = candidates
+    .filter((run) => !selected.includes(run.id))
+    .slice(0, 8);
+  const ready = !loading && query === term && !failed;
+  const full = selected.length >= 50;
+  const expanded = open && !full && ready && choices.length > 0;
+  const pick = (id: string) => {
+    onSelect([...selected, id]);
+    setQuery("");
+    setActive(0);
+    input.current?.focus();
+    setOpen(false);
+  };
+  return (
+    <div className="pgv-build-picker">
+      {selected.map((id) => (
+        <button
+          key={id}
+          type="button"
+          className="jenkins-button"
+          aria-label={messages.format(
+            LocalizedMessageKey.stageDurationsRemoveBuild,
+            { 0: id },
+          )}
+          onClick={() => onSelect(selected.filter((value) => value !== id))}
+        >
+          #{id} ×
+        </button>
+      ))}
+      {full ? (
+        <span role="status">
+          {messages.format(LocalizedMessageKey.stageDurationsFull)}
+        </span>
+      ) : (
+        <div className="pgv-build-picker__field">
+          <input
+            ref={input}
+            type="text"
+            role="combobox"
+            className="jenkins-input"
+            autoComplete="off"
+            aria-expanded={expanded}
+            aria-controls={expanded ? list : undefined}
+            aria-autocomplete="list"
+            aria-activedescendant={
+              expanded && choices[active] ? list + "-" + active : undefined
+            }
+            aria-label={messages.format(
+              LocalizedMessageKey.stageDurationsAddBuild,
+            )}
+            placeholder={messages.format(
+              LocalizedMessageKey.stageDurationsAddBuild,
+            )}
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setActive(0);
+              setOpen(true);
+            }}
+            onFocus={() => setOpen(true)}
+            onClick={() => setOpen(true)}
+            onBlur={() => setOpen(false)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                setOpen(false);
+                return;
+              }
+              if (event.key === "Enter" && expanded && choices[active]) {
+                event.preventDefault();
+                pick(choices[active].id);
+              }
+              if (
+                (event.key === "ArrowDown" || event.key === "ArrowUp") &&
+                choices.length
+              ) {
+                event.preventDefault();
+                setOpen(true);
+                setActive(
+                  open
+                    ? (active +
+                        (event.key === "ArrowDown" ? 1 : -1) +
+                        choices.length) %
+                        choices.length
+                    : 0,
+                );
+              }
+            }}
+          />
+          {expanded && (
+            <div role="listbox" id={list} className="pgv-build-picker__list">
+              {choices.map((run, index) => (
+                <div
+                  role="option"
+                  aria-selected={index === active}
+                  id={list + "-" + index}
+                  key={run.id}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => pick(run.id)}
+                >
+                  <StatusIcon status={run.result} />
+                  {run.displayName}
+                  {run.displayName !== "#" + run.id && " (#" + run.id + ")"}
+                </div>
+              ))}
+            </div>
+          )}
+          {open && (failed || (ready && !choices.length)) && (
+            <div role="status" className="pgv-build-picker__list">
+              {messages.format(
+                failed
+                  ? LocalizedMessageKey.stageDurationsLoadFailed
+                  : LocalizedMessageKey.stageDurationsNoBuildsMatch,
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }
 
 /** Searches and filters the builds like the job page does. */
@@ -494,7 +688,9 @@ export function StageDurationsView({
   onOptions = () => {},
   loading = false,
   pages,
+  comparing = false,
 }: {
+  comparing?: boolean;
   runs: RunInfo[];
   stagesByRun: Record<string, StageInfo[]>;
   jobPath: string;
@@ -656,7 +852,8 @@ export function StageDurationsView({
       options={options}
       onOptions={onOptions}
       moreBuilds={
-        runs.length > BUILD_COUNTS[0] || options.builds !== BUILD_COUNTS[0]
+        !comparing &&
+        (runs.length > BUILD_COUNTS[0] || options.builds !== BUILD_COUNTS[0])
       }
     />
   );

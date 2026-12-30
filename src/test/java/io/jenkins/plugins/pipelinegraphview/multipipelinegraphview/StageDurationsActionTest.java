@@ -10,6 +10,7 @@ import static org.hamcrest.Matchers.nullValue;
 import hudson.model.User;
 import hudson.security.ACL;
 import hudson.security.ACLContext;
+import io.jenkins.plugins.pipelinegraphview.PipelineGraphViewUserProperty;
 import io.jenkins.plugins.pipelinegraphview.utils.PipelineGraphViewCache;
 import java.util.Map;
 import jenkins.model.experimentalflags.UserExperimentalFlagsProperty;
@@ -38,22 +39,37 @@ class StageDurationsActionTest {
         job.setDefinition(new CpsFlowDefinition("stage('Build') { echo 'hi' }", true));
     }
 
+    private static void pinHistory(User user) throws Exception {
+        var preferences = new PipelineGraphViewUserProperty();
+        preferences.setPinStageHistory(true);
+        user.addProperty(preferences);
+    }
+
+    @Test
+    void defaultsToTheMenuForOtherUsers() throws Exception {
+        pinHistory(userWithNewJobPage("alice", true));
+        try (ACLContext ignored = ACL.as(userWithNewJobPage("bob", true))) {
+            assertThat(job.getAction(StageDurationsAction.class), notNullValue());
+        }
+    }
+
     @Test
     void linksToStageDurationsFromTheNewJobPage() throws Exception {
-        userWithNewJobPage("alice", true);
+        pinHistory(userWithNewJobPage("alice", true));
 
         try (JenkinsRule.WebClient wc = j.createWebClient().login("alice")) {
             wc.getOptions().setJavaScriptEnabled(false);
             HtmlPage page = wc.goTo(job.getUrl());
             var link = page.querySelector(DURATIONS_TAB);
             assertThat(link, notNullValue());
-            assertThat(link.getTextContent(), containsString("Stage durations"));
+            assertThat(link.getTextContent(), containsString("Stage history"));
         }
     }
 
     @Test
     void notOfferedOnTheClassicJobPage() throws Exception {
         User bob = userWithNewJobPage("bob", false);
+        pinHistory(bob);
 
         try (ACLContext ignored = ACL.as(bob)) {
             assertThat(new StageDurationsActionFactory().createFor(job), empty());
@@ -62,7 +78,7 @@ class StageDurationsActionTest {
 
     @Test
     void durationsPageShowsANoticeWithoutBuilds() throws Exception {
-        userWithNewJobPage("alice", true);
+        pinHistory(userWithNewJobPage("alice", true));
 
         try (JenkinsRule.WebClient wc = j.createWebClient().login("alice")) {
             HtmlPage page = wc.getPage(job, "multi-pipeline-graph/durations");
@@ -73,7 +89,7 @@ class StageDurationsActionTest {
 
     @Test
     void durationsPageRenders() throws Exception {
-        userWithNewJobPage("alice", true);
+        pinHistory(userWithNewJobPage("alice", true));
         j.buildAndAssertSuccess(job);
 
         try (JenkinsRule.WebClient wc = j.createWebClient().login("alice")) {

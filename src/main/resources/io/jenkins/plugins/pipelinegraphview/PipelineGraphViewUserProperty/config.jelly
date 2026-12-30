@@ -14,4 +14,7 @@
     <f:checkbox field="topLevelStagesOnly" title="${%topLevelStagesOnly}"
                 default="${descriptor.globalConfiguration.topLevelStagesOnly}" />
   </f:entry>
+  <f:entry>
+    <f:checkbox field="pinStageHistory" title="${%pinStageHistory}" />
+  </f:entry>
 </j:jelly>

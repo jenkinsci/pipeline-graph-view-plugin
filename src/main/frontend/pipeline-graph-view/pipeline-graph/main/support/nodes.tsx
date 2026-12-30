@@ -12,6 +12,7 @@ import Tooltip from "../../../../common/components/tooltip.tsx";
 import { useInputTooltip } from "../../../../common/components/use-input-tooltip.ts";
 import { classNames } from "../../../../common/utils/classnames.ts";
 import LiveTotal from "../../../../common/utils/live-total.tsx";
+import { usePreviousRunLabel } from "../../../../common/utils/status-label.ts";
 import {
   LayoutInfo,
   NodeInfo,
@@ -45,6 +46,7 @@ function NodeImpl({
   currentRunPath,
 }: NodeProps) {
   const key = node.key;
+  const previousRunLabel = usePreviousRunLabel();
   const { tooltipProps: inputTooltipProps, hide: hideInputTooltip } =
     useInputTooltip();
 
@@ -161,6 +163,10 @@ function NodeImpl({
       ? node.stage.inputStep
       : undefined;
 
+  const previousRun = node.stage.skeleton && (
+    <div>{previousRunLabel(node.stage.state)}</div>
+  );
+
   let tooltip: ReactElement;
   if (pendingInput) {
     tooltip = (
@@ -185,6 +191,7 @@ function NodeImpl({
     tooltip = (
       <div className="pgv-node-tooltip">
         <div>{title}</div>
+        {previousRun}
         <div>
           <LiveTotal
             total={node.stage.totalDurationMillis}
@@ -198,6 +205,7 @@ function NodeImpl({
   } else {
     tooltip = (
       <div className="pgv-node-tooltip">
+        {previousRun}
         <LiveTotal
           total={node.stage.totalDurationMillis}
           start={node.stage.startTimeMillis}

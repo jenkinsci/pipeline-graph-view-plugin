@@ -6,6 +6,7 @@ import {
   Result,
   StageInfo,
 } from "../../pipeline-graph-view/pipeline-graph/main/PipelineGraphModel.tsx";
+import { usePreviousRunLabel } from "../utils/status-label.ts";
 
 export function useStageProgress(stage: StageInfo) {
   const [percentage, setPercentage] = useState(0);
@@ -51,6 +52,7 @@ export default function StatusIcon({
   percentage,
   skeleton,
 }: StatusIconProps) {
+  const previousRunLabel = usePreviousRunLabel();
   const viewBoxSize = 512;
   const strokeWidth = status === "running" ? 50 : 0;
   const radius = (viewBoxSize - strokeWidth) / 2;
@@ -63,7 +65,7 @@ export default function StatusIcon({
       className={"pgv-status-icon " + resultToColor(status, skeleton)}
       opacity={skeleton ? 0.5 : 1}
       role={"img"}
-      aria-label={status}
+      aria-label={skeleton ? previousRunLabel(status) : status}
     >
       <circle
         cx={viewBoxSize / 2}

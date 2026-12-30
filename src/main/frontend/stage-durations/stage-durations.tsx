@@ -25,6 +25,7 @@ import {
 } from "../common/i18n/index.ts";
 import useRunPoller from "../common/tree-api.ts";
 import LiveTotal from "../common/utils/live-total.tsx";
+import { useStatusLabel } from "../common/utils/status-label.ts";
 import { exact, humanise } from "../common/utils/timings.tsx";
 import { RunInfo } from "../multi-pipeline-graph-view/multi-pipeline-graph/main/MultiPipelineGraphModel.ts";
 import {
@@ -960,31 +961,12 @@ export function percentChange(after: number, before: number): string {
   return (percent > 0 ? "+" : "") + percent + "%";
 }
 
-const STATUS_LABELS: Partial<Record<Result, LocalizedMessageKey>> = {
-  [Result.failure]: LocalizedMessageKey.statusFailure,
-  [Result.unstable]: LocalizedMessageKey.statusUnstable,
-  [Result.aborted]: LocalizedMessageKey.statusAborted,
-  [Result.skipped]: LocalizedMessageKey.statusSkipped,
-  [Result.paused]: LocalizedMessageKey.statusPaused,
-  [Result.running]: LocalizedMessageKey.statusRunning,
-  [Result.not_built]: LocalizedMessageKey.statusNotBuilt,
-  [Result.queued]: LocalizedMessageKey.statusQueued,
-};
-
-function useStatusLabel(): (result: Result) => string | undefined {
-  const messages = useMessages();
-  return (result) => {
-    const key = STATUS_LABELS[result];
-    return key && messages.format(key);
-  };
-}
-
 function BuildHeading({ run, jobPath }: { run: RunInfo; jobPath: string }) {
   const locale = useLocale();
   const statusLabel = useStatusLabel();
   const title = [
     run.displayName,
-    statusLabel(run.result),
+    run.result !== Result.success && statusLabel(run.result),
     exact(run.timestamp, locale),
   ]
     .filter(Boolean)

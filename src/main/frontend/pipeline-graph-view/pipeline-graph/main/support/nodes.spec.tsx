@@ -267,6 +267,24 @@ describe("Stage node waiting for input", () => {
     expect(screen.queryByRole("button", { name: "Deploy" })).toBeNull();
   });
 
+  it("says a placeholder's result and duration are from the previous run", () => {
+    render(
+      <Node
+        node={stageNode({
+          state: Result.failure,
+          totalDurationMillis: 5_000,
+          skeleton: true,
+        })}
+        isSelected={false}
+        currentRunPath="/jenkins/job/example/1/"
+      />,
+    );
+    hover();
+
+    const label = screen.getByText("Previous run: Failed");
+    expect(label.parentElement).toHaveTextContent("5s");
+  });
+
   describe("with the keyboard", () => {
     const renderPausedNode = () =>
       render(

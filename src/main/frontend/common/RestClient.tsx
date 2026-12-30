@@ -33,6 +33,8 @@ export interface BuildStep {
 export interface AllStepsData {
   steps: StepInfo[];
   runIsComplete: boolean;
+  /** The node that failed or aborted the run, which may not be one of the steps. */
+  failedNodeId?: string;
   raw?: string;
 }
 

@@ -123,10 +123,18 @@ function findStage(stages: StageInfo[], id: string): StageInfo | null {
 // The graph's start node, which opens the console text from before the first stage.
 const EARLY_CONSOLE_STAGE_ID = "-1";
 
-function getDefaultSelectedStep(steps: StepInfo[], runIsComplete: boolean) {
+function getDefaultSelectedStep(
+  steps: StepInfo[],
+  runIsComplete: boolean,
+  failedNodeId?: string,
+) {
   let selectedStep = steps.find((step) => step !== undefined);
   if (!steps || steps.length === 0 || !selectedStep) {
     return null;
+  }
+  if (runIsComplete && failedNodeId) {
+    const failedStep = steps.find((step) => step.id === failedNodeId);
+    if (failedStep) return failedStep;
   }
   let lastFailedStep: StepInfo | undefined;
   let firstAbortedStep: StepInfo | undefined;
@@ -141,8 +149,12 @@ function getDefaultSelectedStep(steps: StepInfo[], runIsComplete: boolean) {
         // Return first running/queued/paused step.
         return step;
       case Result.failure:
-        if (runIsComplete) {
-          // The run carried on after any earlier failure, e.g. one ignored by catchError.
+        // The run carried on after any earlier failure, e.g. one ignored by catchError.
+        // Steps are sorted by stage first, so the ids tell which one started last.
+        if (
+          runIsComplete &&
+          (!lastFailedStep || Number(step.id) > Number(lastFailedStep.id))
+        ) {
           lastFailedStep = step;
         }
         continue;
@@ -225,7 +237,7 @@ export function useStepsPoller({
     [currentRunPath, currentRunStartTime],
   );
   const {
-    data: { steps, runIsComplete },
+    data: { steps, runIsComplete, failedNodeId },
   } = usePolling<AllStepsData>(fetchRunSteps, POLL_INTERVAL, "runIsComplete", {
     steps: [],
     runIsComplete: false,
@@ -531,14 +543,22 @@ export function useStepsPoller({
         if (tailStageSeenUnfinished.current === tailStage) {
           // The stage finished while being tailed, so follow the run on to whatever runs next.
           setTailStage("");
-          defaultStep = getDefaultSelectedStep(liveSteps, runIsComplete);
+          defaultStep = getDefaultSelectedStep(
+            liveSteps,
+            runIsComplete,
+            failedNodeId,
+          );
         } else {
           // A finished stage was opened and is fully loaded: leave it in place to read.
           stopTailingLogs();
         }
       }
     } else {
-      defaultStep = getDefaultSelectedStep(liveSteps, runIsComplete);
+      defaultStep = getDefaultSelectedStep(
+        liveSteps,
+        runIsComplete,
+        failedNodeId,
+      );
     }
     if (!defaultStep) return;
     tailStep.current = defaultStep.id;
@@ -565,6 +585,7 @@ export function useStepsPoller({
     run.stages,
     tailLogs,
     runIsComplete,
+    failedNodeId,
     tailStage,
     tailStepLogDone,
     stopTailingLogs,
@@ -597,9 +618,10 @@ export function useStepsPoller({
         : (getDefaultSelectedStep(
             steps.filter((step) => !goneStageIds.current.has(step.stageId)),
             runIsComplete,
+            failedNodeId,
           )?.stageId ?? ""),
     );
-  }, [openStageId, steps, runIsComplete, currentStageIds]);
+  }, [openStageId, steps, runIsComplete, failedNodeId, currentStageIds]);
 
   const handleStageSelect = useCallback((nodeId: string) => {
     if (!nodeId) return;

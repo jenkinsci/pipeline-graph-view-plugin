@@ -591,7 +591,7 @@ describe("the step opened for a finished run", () => {
     (model.getRunSteps as Mock).mockResolvedValue({
       runIsComplete: true,
       steps: states.map((state, index) => ({
-        id: `step-${index + 1}`,
+        id: `${index + 1}`,
         title: `Step ${index + 1}`,
         stageId: `stage-${index + 1}`,
         state,
@@ -605,7 +605,35 @@ describe("the step opened for a finished run", () => {
     await waitFor(() =>
       expect(result.current.openStage?.id).toBe(`stage-${expected}`),
     );
-    expect(result.current.expandedSteps).to.deep.equal([`step-${expected}`]);
+    expect(result.current.expandedSteps).to.deep.equal([`${expected}`]);
+
+    unmount();
+  });
+
+  // In the order the backend sends them: by stage, then by id.
+  const outerFailure = { id: "14", stageId: "4", state: "failure" };
+  const innerFailure = { id: "9", stageId: "6", state: "failure" };
+
+  it.each([
+    ["the last to start without a known cause", undefined, "14"],
+    ["the cause of the failure", "9", "9"],
+    ["the last to start when the cause isn't a step", "3", "14"],
+  ])("is %s", async (_, failedNodeId, expected) => {
+    const stages = ["4", "6"].map((id) => ({ id, name: id, children: [] }));
+    poller.mockImplementation(() => ({ run: { stages, complete: true } }));
+    (model.getRunSteps as Mock).mockResolvedValue({
+      runIsComplete: true,
+      failedNodeId,
+      steps: [outerFailure, innerFailure],
+    });
+
+    const { result, unmount } = renderHook(() =>
+      useStepsPoller({ currentRunPath: "/run/1", currentRunStartTime: 1337 }),
+    );
+
+    await waitFor(() =>
+      expect(result.current.expandedSteps).to.deep.equal([expected]),
+    );
 
     unmount();
   });

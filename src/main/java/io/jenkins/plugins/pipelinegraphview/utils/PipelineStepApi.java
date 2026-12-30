@@ -7,13 +7,16 @@ import io.jenkins.plugins.pipelinegraphview.livestate.LiveGraphCacheKey;
 import io.jenkins.plugins.pipelinegraphview.livestate.LiveGraphRegistry;
 import io.jenkins.plugins.pipelinegraphview.livestate.LiveGraphSnapshot;
 import io.jenkins.plugins.pipelinegraphview.treescanner.PipelineNodeGraphAdapter;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import org.jenkinsci.plugins.workflow.actions.ErrorAction;
 import org.jenkinsci.plugins.workflow.flow.FlowExecution;
+import org.jenkinsci.plugins.workflow.graph.FlowNode;
 import org.jenkinsci.plugins.workflow.job.WorkflowRun;
 import org.kohsuke.accmod.Restricted;
 import org.kohsuke.accmod.restrictions.NoExternalUse;
@@ -135,13 +138,31 @@ public class PipelineStepApi {
             @CheckForNull Set<String> hideFromViewBlockStartIds,
             @CheckForNull Map<String, List<String>> enclosingIdsByNodeId) {
         Map<String, List<FlowNodeWrapper>> stepNodes = builder.getAllSteps();
-        PipelineStepList allSteps = new PipelineStepList(runIsComplete);
+        PipelineStepList allSteps = new PipelineStepList(new ArrayList<>(), runIsComplete, findFailedNodeId());
         for (Map.Entry<String, List<FlowNodeWrapper>> entry : stepNodes.entrySet()) {
             allSteps.addAll(
                     parseSteps(entry.getValue(), entry.getKey(), hideFromViewBlockStartIds, enclosingIdsByNodeId));
         }
         allSteps.sort();
         return allSteps;
+    }
+
+    /**
+     * Finds the node whose error ended the run. Errors that were caught are never the cause, and
+     * neither is one from a Declarative post condition when the run had already failed.
+     */
+    @CheckForNull
+    private String findFailedNodeId() {
+        FlowExecution execution = run.getExecution();
+        if (execution == null || !execution.isComplete()) {
+            return null;
+        }
+        Throwable cause = execution.getCauseOfFailure();
+        if (cause == null) {
+            return null;
+        }
+        FlowNode origin = ErrorAction.findOrigin(cause, execution);
+        return origin == null ? null : origin.getId();
     }
 
     public PipelineStepList getSteps(String stageId) {

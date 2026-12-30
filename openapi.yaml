@@ -485,6 +485,11 @@ components:
         runIsComplete:
           type: boolean
           description: Whether the pipeline run is complete
+        failedNodeId:
+          type: string
+          description: >-
+            Only from allSteps. ID of the node whose error failed or aborted the run. Left out when
+            the run is still going, wasn't ended by an error, or the node isn't known.
 
     PipelineStep:
       type: object

@@ -72,7 +72,8 @@ public class LiveGraphLifecycle extends FlowExecutionListener {
                 // with a concurrent HTTP reader's cached entry.
                 PipelineGraph graph = new PipelineGraphApi(run).computeTree();
                 PipelineStepList raw = new PipelineStepApi(run).computeAllSteps();
-                PipelineGraphViewCache.get().seed(run, graph, new PipelineStepList(new ArrayList<>(raw.steps), true));
+                PipelineGraphViewCache.get()
+                        .seed(run, graph, new PipelineStepList(new ArrayList<>(raw.steps), true, raw.failedNodeId));
             }
         } catch (Throwable t) {
             logger.warn("seeding disk cache on completion failed", t);

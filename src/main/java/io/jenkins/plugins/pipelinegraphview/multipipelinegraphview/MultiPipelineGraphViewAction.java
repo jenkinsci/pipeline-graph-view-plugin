@@ -1,19 +1,23 @@
 package io.jenkins.plugins.pipelinegraphview.multipipelinegraphview;
 
+import hudson.Util;
 import hudson.model.Action;
 import hudson.model.Item;
 import hudson.security.Permission;
-import hudson.util.RunList;
 import io.jenkins.plugins.pipelinegraphview.PipelineGraphViewConfiguration;
 import io.jenkins.plugins.pipelinegraphview.PipelineGraphViewUserProperty;
 import io.jenkins.plugins.pipelinegraphview.utils.PipelineGraphViewCache;
 import io.jenkins.plugins.pipelinegraphview.utils.PipelineJsonWriter;
+import io.jenkins.plugins.pipelinegraphview.utils.PipelineState;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import jenkins.model.experimentalflags.UserExperimentalFlag;
+import jenkins.widgets.HistoryPageFilter;
 import org.jenkins.ui.icon.IconSpec;
 import org.jenkinsci.plugins.workflow.job.WorkflowJob;
 import org.jenkinsci.plugins.workflow.job.WorkflowRun;
@@ -29,6 +33,17 @@ public class MultiPipelineGraphViewAction implements Action, IconSpec {
 
     // Enough history to tell when a stage's duration changed, without loading every build
     static final int MAX_RUNS = 50;
+
+    // Bounds how many builds one request loads when few of them match
+    static int maxScanned = 2 * MAX_RUNS;
+
+    private static final Set<PipelineState> BUILD_STATUSES = EnumSet.of(
+            PipelineState.RUNNING,
+            PipelineState.SUCCESS,
+            PipelineState.UNSTABLE,
+            PipelineState.FAILURE,
+            PipelineState.ABORTED,
+            PipelineState.NOT_BUILT);
 
     static final String NEW_JOB_PAGE_FLAG = "jenkins.model.experimentalflags.NewJobPageUserExperimentalFlag";
 
@@ -83,20 +98,35 @@ public class MultiPipelineGraphViewAction implements Action, IconSpec {
     public void getRuns(StaplerRequest2 req, StaplerResponse2 rsp) throws ServletException, IOException {
         target.checkPermission(Item.READ);
         int limit = runsLimit(req.getParameter("limit"));
-        RunList<WorkflowRun> runs = target.getBuilds();
-        List<PipelineRun> pipelineRuns = new ArrayList<>();
-
-        EtagBuilder etagBuilder = new EtagBuilder();
-        for (WorkflowRun run : runs) {
-            PipelineRun r = new PipelineRun(run);
-            etagBuilder.add(r);
-            pipelineRuns.add(r);
-            if (pipelineRuns.size() >= limit) {
-                break;
-            }
+        String start = req.getParameter("start");
+        String search = Util.fixEmpty(req.getParameter("search"));
+        Set<PipelineState> statuses;
+        WorkflowRun run;
+        try {
+            run = start == null ? target.getLastBuild() : target.getNearestOldBuild(positiveNumber(start));
+            statuses = statuses(req.getParameter("status"));
+        } catch (IllegalArgumentException e) {
+            rsp.sendError(HttpServletResponse.SC_BAD_REQUEST);
+            return;
         }
 
-        String etag = etagBuilder.getEtag();
+        List<PipelineRun> pipelineRuns = new ArrayList<>();
+        EtagBuilder etagBuilder = new EtagBuilder();
+        for (int scanned = 0; run != null && scanned < maxScanned && pipelineRuns.size() < limit; scanned++) {
+            if (matches(run, search, statuses)) {
+                PipelineRun r = new PipelineRun(run);
+                etagBuilder.add(r);
+                pipelineRuns.add(r);
+            }
+            run = run.getPreviousBuild();
+        }
+
+        boolean truncated = run != null && pipelineRuns.size() < limit;
+        if (truncated) {
+            rsp.setHeader("X-Next-Build", Integer.toString(run.getNumber()));
+        }
+        // The ETag only covers the builds returned, not where to continue from
+        String etag = truncated ? null : etagBuilder.getEtag();
         String header = req.getHeader("If-None-Match");
         if (etag != null && etag.equals(header)) {
             rsp.setStatus(HttpServletResponse.SC_NOT_MODIFIED);
@@ -110,6 +140,41 @@ public class MultiPipelineGraphViewAction implements Action, IconSpec {
         rsp.setStatus(200);
         rsp.setContentType("application/json;charset=UTF-8");
         PipelineJsonWriter.write(pipelineRuns, rsp.getOutputStream());
+    }
+
+    private static int positiveNumber(String value) {
+        int number = Integer.parseInt(value);
+        if (number <= 0) throw new IllegalArgumentException();
+        return number;
+    }
+
+    private static Set<PipelineState> statuses(String parameter) {
+        Set<PipelineState> statuses = EnumSet.noneOf(PipelineState.class);
+        if (Util.fixEmpty(parameter) != null) {
+            for (String value : parameter.split(",")) {
+                PipelineState status = PipelineState.fromWire(value);
+                if (!BUILD_STATUSES.contains(status)) {
+                    throw new IllegalArgumentException(value);
+                }
+                statuses.add(status);
+            }
+        }
+        return statuses;
+    }
+
+    /** Matches builds the way the search and status filter of the job page's builds list do. */
+    private static boolean matches(WorkflowRun run, String search, Set<PipelineState> statuses) {
+        PipelineState status = run.isBuilding() ? PipelineState.RUNNING : PipelineState.of(run);
+        if (!statuses.isEmpty() && !statuses.contains(status)) {
+            return false;
+        }
+        if (search == null) {
+            return true;
+        }
+        HistoryPageFilter<WorkflowRun> filter = new HistoryPageFilter<>(1);
+        filter.setSearchString(search);
+        filter.add(List.of(run));
+        return filter.size() > 0;
     }
 
     static int runsLimit(String parameter) {

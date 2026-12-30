@@ -316,6 +316,31 @@ paths:
             minimum: 1
             maximum: 50
             default: 10
+        - name: start
+          in: query
+          description: Start at or before this build number, newest first
+          schema:
+            type: integer
+            minimum: 1
+        - name: search
+          in: query
+          description: >-
+            Only return builds the builds list's search would find, by name, number, description,
+            result or parameter value
+          schema:
+            type: string
+        - name: status
+          in: query
+          description: >-
+            Only return builds with one of these statuses, separated by commas. A build that hasn't
+            ended is running, even when it already has a result.
+          style: form
+          explode: false
+          schema:
+            type: array
+            items:
+              type: string
+              enum: [success, unstable, failure, aborted, running, not_built]
         - name: If-None-Match
           in: header
           required: false
@@ -324,8 +349,14 @@ paths:
             type: string
       responses:
         "200":
-          description: List of recent pipeline runs
+          description: List of matching pipeline runs
           headers:
+            X-Next-Build:
+              description: >-
+                A request examines at most 100 builds. When it stops there before filling the page,
+                this is the next build to examine: pass it as start to continue.
+              schema:
+                type: integer
             ETag:
               description: ETag for caching
               schema:
@@ -342,6 +373,8 @@ paths:
                 $ref: "#/components/schemas/PipelineRunsResponse"
         "304":
           description: Not modified (ETag match)
+        "400":
+          description: Invalid start or status
 
 components:
   securitySchemes:

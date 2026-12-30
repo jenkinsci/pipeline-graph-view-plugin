@@ -4,7 +4,6 @@ import { RunInfo } from "../MultiPipelineGraphModel.ts";
  * Polls the job's recent runs until the returned function is called. The runs are only passed on
  * when they've changed, so an unchanged job doesn't re-render every poll.
  *
- * @param limit how many of the most recent runs to fetch, the server's default when not given
  * @returns stops polling
  */
 export default function startPollingRunsStatus(
@@ -12,12 +11,8 @@ export default function startPollingRunsStatus(
   onFetchSuccess: (data: Array<RunInfo>) => void,
   onFetchError: (err: Error) => void,
   interval = 10000,
-  limit?: number,
 ): () => void {
-  const path =
-    pathPrefix +
-    "multi-pipeline-graph/runs" +
-    (limit === undefined ? "" : `?limit=${limit}`);
+  const path = pathPrefix + "multi-pipeline-graph/runs";
   let stopped = false;
   let timeout: ReturnType<typeof setTimeout> | undefined;
   let previous: string | undefined;

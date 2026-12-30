@@ -1,0 +1,251 @@
+/** @vitest-environment jsdom */
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import StageDurations from "./stage-durations.tsx";
+
+vi.mock("../common/tree-api.ts", () => ({
+  default: () => ({ loading: true, run: { stages: [] } }),
+}));
+
+const job = "/jenkins/job/example/";
+const POLL_MILLIS = 10_000;
+
+interface Build {
+  id: number;
+  result: string;
+}
+
+let builds: Build[];
+let requests: string[];
+
+const range = (from: number, to: number) =>
+  Array.from({ length: from - to + 1 }, (_, index) => from - index);
+
+/** Answers like the server, looking through 100 builds at a time. */
+function respond(url: string): Response {
+  const params = new URL(url, "http://localhost").searchParams;
+  const limit = Number(params.get("limit"));
+  const start = Number(params.get("start") ?? Infinity);
+  const statuses = params.get("status")?.split(",");
+  const search = params.get("search") ?? "";
+  const candidates = builds.filter(({ id }) => id <= start);
+  const matching = candidates
+    .slice(0, 100)
+    .filter(
+      ({ id, result }) =>
+        (!statuses || statuses.includes(result)) && `#${id}`.includes(search),
+    )
+    .slice(0, limit);
+  const next = matching.length < limit ? candidates[100] : undefined;
+  return Response.json(
+    {
+      data: matching.map(({ id, result }) => ({
+        id: String(id),
+        displayName: `#${id}`,
+        result,
+        timestamp: 0,
+        duration: 1000,
+        building: result === "running",
+        changesCount: 0,
+      })),
+    },
+    { headers: next ? { "X-Next-Build": String(next.id) } : {} },
+  );
+}
+
+const answer = async (url: string) => {
+  requests.push(url.replace(`${job}multi-pipeline-graph/runs?`, ""));
+  return respond(url);
+};
+
+const shown = () =>
+  Array.from(document.querySelectorAll("thead a")).map((a) => a.textContent);
+const names = (ids: number[]) => ids.map((id) => `#${id}`).reverse();
+const button = (name: string) => screen.getByRole("button", { name });
+const passTime = (millis: number) =>
+  act(() => vi.advanceTimersByTimeAsync(millis));
+
+async function open(query = "") {
+  window.history.replaceState(null, "", `/${query}`);
+  render(<StageDurations jobPath={job} />);
+  await passTime(200);
+}
+
+async function pickStatuses(...statuses: string[]) {
+  fireEvent.click(button("Filter"));
+  for (const name of statuses) {
+    fireEvent.click(screen.getByText(name));
+  }
+  await passTime(200);
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  builds = range(40, 1).map((id) => ({ id, result: "success" }));
+  requests = [];
+  vi.stubGlobal("fetch", vi.fn(answer));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  window.history.replaceState(null, "", "/");
+});
+
+describe("moving through history", () => {
+  it("goes back from the oldest build shown and forward again", async () => {
+    await open();
+    expect(shown()).toEqual(names(range(40, 31)));
+    expect(button("Newer builds")).toBeDisabled();
+
+    fireEvent.click(button("Older builds"));
+    await passTime(0);
+    expect(shown()).toEqual(names(range(30, 21)));
+    expect(window.location.search).toBe("?start=30");
+
+    fireEvent.click(button("Newer builds"));
+    await passTime(0);
+    expect(shown()).toEqual(names(range(40, 31)));
+    expect(window.location.search).toBe("");
+  });
+
+  it("stops at the first build", async () => {
+    await open("?start=8");
+
+    expect(shown()).toEqual(names(range(8, 1)));
+    expect(button("Older builds")).toBeDisabled();
+  });
+
+  it("keeps the builds and the focus while others load", async () => {
+    await open();
+    const select = screen.getByRole("combobox", { name: "Builds to show" });
+    select.focus();
+    let finish!: () => void;
+    vi.mocked(fetch).mockImplementationOnce(
+      (url) =>
+        new Promise((resolve) => {
+          finish = () => resolve(respond(url as string));
+        }),
+    );
+
+    fireEvent.change(select, { target: { value: "25" } });
+    await passTime(0);
+    expect(shown()).toEqual(names(range(40, 31).concat(range(30, 21))));
+    expect(select).toHaveFocus();
+
+    finish();
+    await passTime(0);
+    expect(shown()).toEqual(names(range(40, 16)));
+    expect(select).toHaveFocus();
+  });
+
+  it("only polls builds that can change", async () => {
+    await open("?start=20");
+    await passTime(POLL_MILLIS * 2);
+    expect(requests).toHaveLength(1);
+
+    fireEvent.click(button("Newer builds"));
+    await passTime(0);
+    builds = [{ id: 41, result: "running" }, ...builds];
+    await passTime(POLL_MILLIS);
+    expect(shown()).toEqual(names(range(41, 32)));
+  });
+
+  it("recovers from a failed request", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(new Response("", { status: 503 }));
+    await open();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Could not load the builds",
+    );
+
+    await passTime(POLL_MILLIS);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(shown()).toEqual(names(range(40, 31)));
+  });
+});
+
+describe("filtering builds", () => {
+  it("shows the builds with any of the statuses picked", async () => {
+    builds[2].result = "failure";
+    builds[7].result = "aborted";
+    await open();
+    await pickStatuses("Failed", "Aborted");
+    expect(shown()).toEqual(["#33", "#38"]);
+    expect(window.location.search).toBe("?status=failure%2Caborted");
+
+    fireEvent.click(button("Reset"));
+    await passTime(0);
+    expect(shown()).toEqual(names(range(40, 31)));
+  });
+
+  it("searches once typing pauses", async () => {
+    await open("?start=20");
+    const search = screen.getByRole("searchbox", { name: "Search builds" });
+    fireEvent.change(search, { target: { value: "#1" } });
+    fireEvent.change(search, { target: { value: "#12" } });
+    await passTime(200);
+
+    expect(shown()).toEqual(["#12"]);
+    expect(requests.filter((query) => query.includes("search="))).toEqual([
+      "limit=20&search=%2312",
+    ]);
+    expect(window.location.search).toBe("?search=%2312");
+  });
+
+  it("opens with the search and filter in the address", async () => {
+    builds[2].result = "failure";
+    await open("?search=38&status=failure");
+
+    expect(shown()).toEqual(["#38"]);
+    expect(screen.getByRole("searchbox")).toHaveValue("38");
+  });
+
+  it("looks through all of the history for builds that match", async () => {
+    builds = range(250, 1).map((id) => ({
+      id,
+      result: [3, 120, 240].includes(id) ? "failure" : "success",
+    }));
+    await open("?status=failure");
+    await waitFor(() => expect(shown()).toEqual(["#3", "#120", "#240"]));
+
+    // The builds found further back stay as newer ones come in
+    builds = [{ id: 251, result: "failure" }, ...builds];
+    requests = [];
+    await passTime(POLL_MILLIS);
+    expect(shown()).toEqual(["#3", "#120", "#240", "#251"]);
+    expect(requests).toHaveLength(1);
+  });
+
+  it("says when no build matches", async () => {
+    await open("?search=nothing");
+
+    expect(screen.getByRole("status")).toHaveTextContent("No builds match");
+  });
+
+  it("ignores builds found for an earlier search", async () => {
+    await open();
+    let finish!: () => void;
+    vi.mocked(fetch).mockImplementationOnce(
+      (url) =>
+        new Promise((resolve) => {
+          finish = () => resolve(respond(url as string));
+        }),
+    );
+    const search = screen.getByRole("searchbox");
+    fireEvent.change(search, { target: { value: "#38" } });
+    await passTime(200);
+    fireEvent.change(search, { target: { value: "#12" } });
+    await passTime(200);
+    finish();
+    await passTime(0);
+
+    expect(shown()).toEqual(["#12"]);
+  });
+});

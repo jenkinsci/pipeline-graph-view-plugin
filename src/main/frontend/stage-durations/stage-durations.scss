@@ -231,6 +231,27 @@ a.pgv-stage-durations__stage {
   vertical-align: bottom;
 }
 
+.pgv-stage-durations__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.pgv-stage-durations__pages {
+  display: flex;
+  gap: 0.5rem;
+}
+
+// The builds from before the search or page changed, until the new ones have loaded
+.pgv-stage-durations[aria-busy="true"] .pgv-stage-durations__scroller {
+  opacity: 0.5;
+}
+
 .pgv-stage-durations__toolbar {
   display: flex;
   flex-wrap: wrap;

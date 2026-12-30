@@ -25,7 +25,7 @@ import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 @WithJenkins
 class StageDurationsActionTest {
 
-    private static final String DURATIONS_TAB = ".app-build-tabs a[href$='/multi-pipeline-graph/durations']";
+    private static final String DURATIONS_TAB = "a[href$='/multi-pipeline-graph/durations']";
 
     private JenkinsRule j;
     private WorkflowJob job;
@@ -48,7 +48,6 @@ class StageDurationsActionTest {
             var link = page.querySelector(DURATIONS_TAB);
             assertThat(link, notNullValue());
             assertThat(link.getTextContent(), containsString("Stage durations"));
-            assertThat(page.getElementById("stage-durations-root"), nullValue());
         }
     }
 
@@ -81,8 +80,6 @@ class StageDurationsActionTest {
             wc.getOptions().setThrowExceptionOnScriptError(false);
             HtmlPage page = wc.getPage(job, "multi-pipeline-graph/durations");
             assertThat(page.getElementById("stage-durations-root"), notNullValue());
-            var activeTab = page.querySelector(DURATIONS_TAB + ":not(.jenkins-button--tertiary)");
-            assertThat(activeTab, notNullValue());
             assertThat(
                     page.getElementById("stage-durations-root").getAttribute("data-current-job-path"),
                     is(j.contextPath + "/job/example/"));

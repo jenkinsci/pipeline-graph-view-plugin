@@ -269,7 +269,6 @@ export default function StageDurations({ jobPath }: { jobPath: string }) {
           options={options}
           onOptions={onOptions}
           loading={loading}
-          latest={!search && statuses.length === 0 && starts.length === 0}
           pages={pages}
         />
       ) : loading ? (
@@ -447,7 +446,6 @@ export function StageDurationsView({
   options = readOptions(),
   onOptions = () => {},
   loading = false,
-  latest = true,
   pages,
 }: {
   runs: RunInfo[];
@@ -457,8 +455,6 @@ export function StageDurationsView({
   onOptions?: (changed: Partial<Options>) => void;
   /** Whether the builds are about to be replaced by others. */
   loading?: boolean;
-  /** Whether the builds are the job's latest, with none left out. */
-  latest?: boolean;
   /** Moves between pages of builds. */
   pages?: ReactNode;
 }) {
@@ -751,7 +747,7 @@ export function StageDurationsView({
 
       <div className="pgv-stage-durations__footer" ref={footer}>
         {pages}
-        <Legend rows={rows} count={builds.length} latest={latest} />
+        <Legend rows={rows} />
       </div>
     </div>
   );
@@ -1123,16 +1119,8 @@ function changeOf(
   return isFaster(duration, compareWith) ? "faster" : undefined;
 }
 
-/** Says how many builds are shown and how to read the shading that's on the page. */
-function Legend({
-  rows,
-  count,
-  latest,
-}: {
-  rows: StageRow[];
-  count: number;
-  latest: boolean;
-}) {
+/** Says how to read the shading that's on the page. */
+function Legend({ rows }: { rows: StageRow[] }) {
   const messages = useMessages();
   const used = new Set(
     rows.flatMap((row) => row.cells.map((cell) => cell.change)),
@@ -1143,18 +1131,12 @@ function Legend({
     ["faster", "▼", LocalizedMessageKey.stageDurationsLegendFaster],
   ];
 
+  if (!swatches.some(([change]) => used.has(change))) {
+    return null;
+  }
+
   return (
     <div className="pgv-stage-durations__legend">
-      {count > 1 && (
-        <span>
-          {messages.format(
-            latest
-              ? LocalizedMessageKey.stageDurationsBuilds
-              : LocalizedMessageKey.stageDurationsBuildsShown,
-            { 0: count },
-          )}
-        </span>
-      )}
       {swatches
         .filter(([change]) => used.has(change))
         .map(([change, arrow, key]) => (

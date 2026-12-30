@@ -106,7 +106,6 @@ export enum LocalizedMessageKey {
   stageDurationsTrend = "stageDurations.trend",
   stageDurationsNotRun = "stageDurations.notRun",
   stageDurationsComparedWith = "stageDurations.comparedWith",
-  stageDurationsBuilds = "stageDurations.builds",
   stageDurationsLegendSlower = "stageDurations.legend.slower",
   stageDurationsLegendMuchSlower = "stageDurations.legend.muchSlower",
   stageDurationsLegendFaster = "stageDurations.legend.faster",
@@ -129,7 +128,6 @@ export enum LocalizedMessageKey {
   stageDurationsNoMatch = "stageDurations.noMatch",
   stageDurationsShowBuilds = "stageDurations.showBuilds",
   stageDurationsBuildCount = "stageDurations.buildCount",
-  stageDurationsBuildsShown = "stageDurations.buildsShown",
   stageDurationsSearchBuilds = "stageDurations.searchBuilds",
   stageDurationsNoBuildsMatch = "stageDurations.noBuildsMatch",
   stageDurationsOlderBuilds = "stageDurations.olderBuilds",
@@ -189,8 +187,6 @@ const DEFAULT_MESSAGES: ResourceBundle = {
   [LocalizedMessageKey.stageDurationsTrend]: "Trend",
   [LocalizedMessageKey.stageDurationsNotRun]: "Not run in this build",
   [LocalizedMessageKey.stageDurationsComparedWith]: "{0}, usually {1} ({2})",
-  [LocalizedMessageKey.stageDurationsBuilds]:
-    "Last {0} {0,choice,1#build|1<builds}, oldest to newest",
   [LocalizedMessageKey.stageDurationsLegendSlower]: "Slower than usual",
   [LocalizedMessageKey.stageDurationsLegendMuchSlower]: "Twice as long or more",
   [LocalizedMessageKey.stageDurationsLegendFaster]: "Faster than usual",
@@ -217,8 +213,6 @@ const DEFAULT_MESSAGES: ResourceBundle = {
   [LocalizedMessageKey.stageDurationsNoMatch]: "No stages match",
   [LocalizedMessageKey.stageDurationsShowBuilds]: "Builds to show",
   [LocalizedMessageKey.stageDurationsBuildCount]: "{0} builds",
-  [LocalizedMessageKey.stageDurationsBuildsShown]:
-    "{0} {0,choice,1#build|1<builds}, oldest to newest",
   [LocalizedMessageKey.stageDurationsSearchBuilds]: "Search builds",
   [LocalizedMessageKey.stageDurationsNoBuildsMatch]: "No builds match",
   [LocalizedMessageKey.stageDurationsOlderBuilds]: "Older builds",

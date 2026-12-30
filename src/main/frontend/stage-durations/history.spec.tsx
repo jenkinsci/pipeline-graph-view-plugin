@@ -104,14 +104,10 @@ describe("moving through history", () => {
     await open();
     expect(shown()).toEqual(names(range(40, 31)));
     expect(button("Newer builds")).toBeDisabled();
-    expect(
-      screen.getByText("Last 10 builds, oldest to newest"),
-    ).toBeInTheDocument();
 
     fireEvent.click(button("Older builds"));
     await passTime(0);
     expect(shown()).toEqual(names(range(30, 21)));
-    expect(screen.getByText("10 builds, oldest to newest")).toBeInTheDocument();
     expect(window.location.search).toBe("?start=30");
 
     fireEvent.click(button("Newer builds"));

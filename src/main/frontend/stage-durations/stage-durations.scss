@@ -236,6 +236,10 @@ a.pgv-stage-durations__stage {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 1.25rem;
+
+  &:empty {
+    display: none;
+  }
 }
 
 .pgv-stage-durations__pages {

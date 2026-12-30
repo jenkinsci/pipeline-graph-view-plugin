@@ -41,6 +41,8 @@ To compare how long each stage took across recent builds, and see when one got s
 
 Search and filter the builds the same way as on the job page, by name, number, description, parameter value or status, and use the arrows below the table to move to older and newer builds. Stages are compared with the earlier builds that match, so filtering by _Success_ leaves failed builds out of the comparison.
 
+To compare specific builds side by side, enter their numbers with a leading # and separate them with commas, for example `#12, #5`. The table shows matching builds in chronological order and applies the selected status filter. A single number still uses the usual build search. You can bookmark the comparison.
+
 ![Stage durations](./docs/images/stage-durations.png)
 
 ## Screenshots

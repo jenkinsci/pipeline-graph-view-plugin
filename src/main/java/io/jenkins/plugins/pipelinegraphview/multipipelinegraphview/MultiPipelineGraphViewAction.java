@@ -13,9 +13,13 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
+import java.util.TreeSet;
 import jenkins.model.experimentalflags.UserExperimentalFlag;
 import jenkins.widgets.HistoryPageFilter;
 import org.jenkins.ui.icon.IconSpec;
@@ -101,9 +105,23 @@ public class MultiPipelineGraphViewAction implements Action, IconSpec {
         String start = req.getParameter("start");
         String search = Util.fixEmpty(req.getParameter("search"));
         Set<PipelineState> statuses;
+        Iterator<WorkflowRun> selected = null;
         WorkflowRun run;
         try {
-            run = start == null ? target.getLastBuild() : target.getNearestOldBuild(positiveNumber(start));
+            int ceiling = start == null ? Integer.MAX_VALUE : positiveNumber(start);
+            Set<Integer> numbers = comparisonNumbers(search);
+            if (numbers.isEmpty()) {
+                run = start == null ? target.getLastBuild() : target.getNearestOldBuild(ceiling);
+            } else {
+                // Sparse comparisons should not load every build between the requested numbers.
+                selected = numbers.stream()
+                        .filter(number -> number <= ceiling)
+                        .map(target::getBuildByNumber)
+                        .filter(Objects::nonNull)
+                        .iterator();
+                run = selected.hasNext() ? selected.next() : null;
+                search = null;
+            }
             statuses = statuses(req.getParameter("status"));
         } catch (IllegalArgumentException e) {
             rsp.sendError(HttpServletResponse.SC_BAD_REQUEST);
@@ -118,7 +136,7 @@ public class MultiPipelineGraphViewAction implements Action, IconSpec {
                 etagBuilder.add(r);
                 pipelineRuns.add(r);
             }
-            run = run.getPreviousBuild();
+            run = selected == null ? run.getPreviousBuild() : (selected.hasNext() ? selected.next() : null);
         }
 
         boolean truncated = run != null && pipelineRuns.size() < limit;
@@ -140,6 +158,30 @@ public class MultiPipelineGraphViewAction implements Action, IconSpec {
         rsp.setStatus(200);
         rsp.setContentType("application/json;charset=UTF-8");
         PipelineJsonWriter.write(pipelineRuns, rsp.getOutputStream());
+    }
+
+    /** Only a complete list such as "#12, #5" opts into exact comparison. */
+    private static Set<Integer> comparisonNumbers(String search) {
+        if (search == null || !search.contains(",")) {
+            return Set.of();
+        }
+        String[] parts = search.split(",", MAX_RUNS + 1);
+        if (parts.length > MAX_RUNS) {
+            return Set.of();
+        }
+        Set<Integer> numbers = new TreeSet<>(Comparator.reverseOrder());
+        for (String part : parts) {
+            String token = part.trim();
+            if (!token.matches("#[1-9][0-9]{0,9}")) {
+                return Set.of();
+            }
+            try {
+                numbers.add(Integer.valueOf(token.substring(1)));
+            } catch (NumberFormatException ex) {
+                return Set.of();
+            }
+        }
+        return numbers;
     }
 
     private static int positiveNumber(String value) {

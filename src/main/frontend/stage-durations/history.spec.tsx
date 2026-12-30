@@ -100,6 +100,11 @@ afterEach(() => {
 });
 
 describe("moving through history", () => {
+  it("passes a bookmarked comparison through as one search", async () => {
+    await open("?search=%2312%2C+%235");
+    expect(new URLSearchParams(requests[0]).get("search")).toBe("#12, #5");
+  });
+
   it("goes back from the oldest build shown and forward again", async () => {
     await open();
     expect(shown()).toEqual(names(range(40, 31)));
@@ -187,7 +192,7 @@ describe("filtering builds", () => {
 
   it("searches once typing pauses", async () => {
     await open("?start=20");
-    const search = screen.getByRole("searchbox", { name: "Search builds" });
+    const search = screen.getByRole("searchbox", { name: /Search builds/ });
     fireEvent.change(search, { target: { value: "#1" } });
     fireEvent.change(search, { target: { value: "#12" } });
     await passTime(200);

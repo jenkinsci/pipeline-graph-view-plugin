@@ -170,6 +170,10 @@ class StageDurationsActionTest {
             assertThat(ids(wc, "search=%232"), contains("2"));
             assertThat(ids(wc, "search=5"), contains("5"));
             assertThat(ids(wc, "search=%231"), contains("12", "11", "10", "1"));
+            assertThat(ids(wc, "search=%231,%20%2312,%231"), contains("12", "1"));
+            assertThat(ids(wc, "search=%2312,%231&start=11"), contains("1"));
+            assertThat(ids(wc, "search=%2399,%235&status=success"), contains("5"));
+            assertThat(ids(wc, "search=%2312,%235&status=failure"), empty());
             assertThat(ids(wc, "search=candidate"), contains("3"));
             assertThat(ids(wc, "search=v1.0&status=success"), contains("5"));
             assertThat(ids(wc, "search=v1.0&status=failure"), empty());

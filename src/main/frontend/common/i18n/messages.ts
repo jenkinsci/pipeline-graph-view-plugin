@@ -213,7 +213,8 @@ const DEFAULT_MESSAGES: ResourceBundle = {
   [LocalizedMessageKey.stageDurationsNoMatch]: "No stages match",
   [LocalizedMessageKey.stageDurationsShowBuilds]: "Builds to show",
   [LocalizedMessageKey.stageDurationsBuildCount]: "{0} builds",
-  [LocalizedMessageKey.stageDurationsSearchBuilds]: "Search builds",
+  [LocalizedMessageKey.stageDurationsSearchBuilds]:
+    "Search builds or compare #12, #5",
   [LocalizedMessageKey.stageDurationsNoBuildsMatch]: "No builds match",
   [LocalizedMessageKey.stageDurationsOlderBuilds]: "Older builds",
   [LocalizedMessageKey.stageDurationsNewerBuilds]: "Newer builds",

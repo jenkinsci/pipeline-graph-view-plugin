@@ -64,6 +64,11 @@
     "vite-plugin-css-injected-by-js": "^5.0.0",
     "vitest": "^5.0.0"
   },
+  "overrides": {
+    "vite": {
+      "sass-embedded": "$sass-embedded"
+    }
+  },
   "engines": {
     "node": ">=23"
   }

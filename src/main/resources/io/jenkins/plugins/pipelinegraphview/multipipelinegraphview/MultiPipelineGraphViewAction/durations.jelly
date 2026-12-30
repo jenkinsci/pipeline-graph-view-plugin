@@ -2,7 +2,7 @@
 <?jelly escape-by-default='true'?>
 <j:jelly xmlns:j="jelly:core" xmlns:l="/lib/layout">
   <l:job-subpage>
-    <l:app-bar title="${%Stage durations}">
+    <l:app-bar title="${%Stage history}">
       <div id="stage-durations-controls" class="jenkins-!-display-contents" />
     </l:app-bar>
 

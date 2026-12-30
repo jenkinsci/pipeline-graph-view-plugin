@@ -120,6 +120,125 @@ const steadyThenSlower = Object.fromEntries(
 );
 
 describe("StageDurationsView", () => {
+  it("links each repeated stage to its own node and leaves missing occurrences empty", () => {
+    renderView({
+      1: [
+        stage("Test", 4, { id: 11 }),
+        stage("Test", 9, { id: 12, state: Result.failure }),
+      ],
+      2: [stage("Test", 5, { id: 21 })],
+    });
+
+    expect(cellsOf("Test")[0]).toHaveTextContent("4s");
+    expect(within(cellsOf("Test")[0]).getByRole("link")).toHaveAttribute(
+      "href",
+      "/jenkins/job/example/1/stages?selected-node=11",
+    );
+    expect(within(cellsOf("Test (2)")[0]).getByRole("link")).toHaveAttribute(
+      "href",
+      "/jenkins/job/example/1/stages?selected-node=12",
+    );
+    expect(cellsOf("Test")[1]).toHaveTextContent("5s");
+    expect(within(cellsOf("Test (2)")[1]).queryByRole("link")).toBeNull();
+  });
+
+  it("keeps duration changes separate from a literal stage with a numbered name", () => {
+    renderView(
+      Object.fromEntries(
+        [1, 2, 3, 4, 5, 6].map((id) => [
+          id,
+          [
+            stage("Test", 2),
+            stage("Test", id < 4 ? 4 : 9),
+            stage("Test (2)", 3),
+          ],
+        ]),
+      ),
+    );
+
+    expect(cellsOf("Test (2)")[0]).toHaveTextContent("3s");
+    const change = within(
+      screen.getByRole("group", { name: "Stages that changed" }),
+    ).getByRole("button");
+    expect(change).toHaveTextContent("4s → 9s");
+    fireEvent.click(change);
+    expect(within(durationsTable()).queryByText("Test (2)")).toBeNull();
+    expect(within(durationsTable()).queryByText("Test")).toBeNull();
+    expect(within(durationsTable()).getAllByText(/9s/).length).toBeGreaterThan(
+      0,
+    );
+  });
+
+  it("doesn't compare a repeated stage with a different one after an earlier repeat is dropped", () => {
+    renderView(
+      Object.fromEntries(
+        [1, 2, 3, 4, 5, 6, 7, 8].map((id) => [
+          id,
+          id < 5 ? [stage("Test", 2), stage("Test", 9)] : [stage("Test", 9)],
+        ]),
+      ),
+    );
+
+    expect(
+      screen.getByText("No stage got noticeably slower or faster"),
+    ).toBeInTheDocument();
+    cellsOf("Test")
+      .slice(0, 8)
+      .forEach((cell) => expect(cell.className).not.toContain("slower"));
+  });
+
+  it("finds a repeated stage that got slower since an earlier repeat was dropped", () => {
+    renderView(
+      Object.fromEntries(
+        [1, 2, 3, 4, 5, 6, 7, 8, 9].map((id) => [
+          id,
+          id < 4
+            ? [stage("Test", 2), stage("Test", 9)]
+            : [stage("Test", id < 7 ? 9 : 20)],
+        ]),
+      ),
+    );
+
+    const change = within(
+      screen.getByRole("group", { name: "Stages that changed" }),
+    ).getByRole("button");
+    expect(change).toHaveTextContent("9s → 20s");
+    expect(cellsOf("Test")[3].className).not.toContain("slower");
+    expect(cellsOf("Test")[6].className).toContain("slower");
+  });
+
+  it.each([
+    ["failed", { result: Result.failure }],
+    ["is still running", { building: true, result: Result.running }],
+  ])(
+    "keeps comparing a repeated stage when a build %s before the later repeats",
+    (_, unfinished) => {
+      const ids = [7, 6, 5, 4, 3, 2, 1];
+      renderView(
+        Object.fromEntries(
+          ids.map((id) => [
+            id,
+            [
+              stage("Test", id < 4 ? 4 : 12),
+              ...(id === 5 || id === 7 ? [] : [stage("Test", 2)]),
+            ],
+          ]),
+        ),
+        ids.map((id) => ({
+          ...run(id),
+          ...(id === 5 || id === 7 ? unfinished : {}),
+        })),
+      );
+
+      const change = within(
+        screen.getByRole("group", { name: "Stages that changed" }),
+      ).getByRole("button");
+      expect(change).toHaveTextContent("4s → 12s");
+      expect(cellsOf("Test")[4].className).toContain("slower");
+      expect(cellsOf("Test")[6].className).toContain("slower");
+    },
+  );
+
   it("lists a row per stage with the builds oldest to newest", () => {
     renderView(steadyThenSlower);
 

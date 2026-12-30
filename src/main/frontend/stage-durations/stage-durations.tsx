@@ -202,6 +202,53 @@ interface Build {
   run: RunInfo;
   /** Undefined until the build's stages have loaded. */
   stages?: StageInfo[];
+  /** How many stages in the build share each stage's original name, by the name of its row. */
+  repeats?: Map<string, number>;
+}
+
+/** Give repeated stages the same row label across builds, including the history
+ * used for comparisons. Reserve literal stage names before numbering repeats. */
+function distinguishRepeats(builds: Build[]): Build[] {
+  const reserved = new Set(
+    builds.flatMap(({ stages }) => stages?.map((stage) => stage.name) ?? []),
+  );
+  return builds.map(({ run, stages }) => {
+    const counts = new Map<string, number>();
+    const ran = new Map<string, number>();
+    const rowNames: Array<[row: string, name: string]> = [];
+    const distinct = stages?.map((stage) => {
+      const name = stage.name;
+      let number = (counts.get(name) ?? 0) + 1;
+      while (number > 1 && reserved.has(`${name} (${number})`)) {
+        number++;
+      }
+      counts.set(name, number);
+      const row = number === 1 ? name : `${name} (${number})`;
+      ran.set(name, (ran.get(name) ?? 0) + 1);
+      rowNames.push([row, name]);
+      return number === 1 ? stage : { ...stage, name: row };
+    });
+    const repeats = new Map(
+      rowNames.map(([row, name]) => [row, ran.get(name)!]),
+    );
+    return { run, stages: distinct, repeats };
+  });
+}
+
+/** Whether the build got to its end, rather than still running or stopping part way through. */
+function ranToEnd({ building, result }: RunInfo): boolean {
+  return !building && (result === Result.success || result === Result.unstable);
+}
+
+/**
+ * Whether a row holds the same stage in both builds. Repeats are matched by position, so when one is
+ * added or removed the others can move to a different row. A build that stopped early may only be
+ * missing the later repeats, which leaves the ones it did run where they were.
+ */
+function sameRepeats(name: string, a: Build, b: Build): boolean {
+  const inA = a.repeats?.get(name) ?? 0;
+  const inB = b.repeats?.get(name) ?? 0;
+  return inA === inB || !ranToEnd((inA < inB ? a : b).run);
 }
 
 type Change = "slower" | "much-slower" | "faster";
@@ -250,10 +297,12 @@ export function StageDurationsView({
   // Every build loaded, oldest first
   const history: Build[] = useMemo(
     () =>
-      [...runs].reverse().map((run) => {
-        const stages = stagesByRun[run.id];
-        return { run, stages: stages && expandMatrixStages(stages) };
-      }),
+      distinguishRepeats(
+        [...runs].reverse().map((run) => {
+          const stages = stagesByRun[run.id];
+          return { run, stages: stages && expandMatrixStages(stages) };
+        }),
+      ),
     [runs, stagesByRun],
   );
   const offset = Math.max(0, history.length - options.builds);
@@ -270,13 +319,26 @@ export function StageDurationsView({
     return names.map((name) => {
       const stages = byName.map((stages) => stages.get(name));
       const usual = stages.map(usualDuration);
-      const step = findStep(usual);
+      // Leaves out the builds where this row is a different stage
+      const comparableWith = (build: Build) =>
+        usual.map((duration, index) =>
+          sameRepeats(name, history[index], build) ? duration : undefined,
+        );
+      const timed = history.filter((_, index) => usual[index] !== undefined);
+      const ended = timed.filter((build) => ranToEnd(build.run));
+      const [latest] = (ended.length > 0 ? ended : timed).slice(-1);
+      const step = latest && findStep(comparableWith(latest));
       const cells: StageCellInfo[] = stages
         .slice(offset)
         .map((stage, shown) => {
           const index = offset + shown;
-          const since = step && index >= step.start;
-          const compareWith = since ? step.usual : usualBefore(usual, index);
+          const since =
+            step &&
+            index >= step.start &&
+            sameRepeats(name, history[index], latest);
+          const compareWith = since
+            ? step.usual
+            : usualBefore(comparableWith(history[index]), index);
           let change = changeOf(usual[index], compareWith);
           // The strongest shading is kept for a change that has lasted, so a one-off doesn't
           // outshine it
@@ -371,10 +433,7 @@ export function StageDurationsView({
   const narrowed = visibleRows.length < rows.length;
 
   const totals = builds.map(({ run }) =>
-    !run.building &&
-    (run.result === Result.success || run.result === Result.unstable)
-      ? run.duration
-      : undefined,
+    ranToEnd(run) ? run.duration : undefined,
   );
 
   const column = (index: number) => ({

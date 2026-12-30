@@ -39,7 +39,7 @@ Under _Manage Jenkins → Appearance_, administrators can enable either of these
 
 Open _Stage history_ from the Pipeline job's overflow menu (⋯) to compare stages across builds. To keep it visible, select _Pin Stage history as a tab on Pipeline job pages_ under _Appearance → Pipeline Graph View_ in your user settings. Clear the checkbox to return it to the menu. This preference only affects your account and requires the new job page.
 
-![Stage history](./docs/images/stage-durations.png)
+![Stage durations](./docs/images/stage-durations.png)
 
 ## Screenshots
 

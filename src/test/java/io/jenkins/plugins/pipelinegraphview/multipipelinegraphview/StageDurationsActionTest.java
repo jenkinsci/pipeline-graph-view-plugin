@@ -54,6 +54,16 @@ class StageDurationsActionTest {
     }
 
     @Test
+    void pinnedUsersGetATabInsteadOfTheMenuItem() throws Exception {
+        User alice = userWithNewJobPage("alice", true);
+        pinHistory(alice);
+        try (ACLContext ignored = ACL.as(alice)) {
+            assertThat(job.getAction(StageHistoryTab.class), notNullValue());
+            assertThat(job.getAction(StageDurationsAction.class), nullValue());
+        }
+    }
+
+    @Test
     void linksToStageDurationsFromTheNewJobPage() throws Exception {
         pinHistory(userWithNewJobPage("alice", true));
 

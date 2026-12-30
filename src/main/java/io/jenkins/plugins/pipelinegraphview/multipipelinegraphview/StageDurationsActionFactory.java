@@ -6,7 +6,6 @@ import hudson.model.Action;
 import io.jenkins.plugins.pipelinegraphview.PipelineGraphViewUserProperty;
 import java.util.Collection;
 import java.util.List;
-import jenkins.model.Tab;
 import jenkins.model.TransientActionFactory;
 import jenkins.model.experimentalflags.UserExperimentalFlag;
 import org.jenkinsci.plugins.workflow.job.WorkflowJob;
@@ -30,25 +29,9 @@ public class StageDurationsActionFactory extends TransientActionFactory<Workflow
                 UserExperimentalFlag.getFlagValueForCurrentUser(MultiPipelineGraphViewAction.NEW_JOB_PAGE_FLAG))) {
             return List.of();
         }
-        StageDurationsAction action = new StageDurationsAction();
-        if (!PipelineGraphViewUserProperty.pinStageHistoryForCurrentUser()) {
-            return List.of(action);
+        if (PipelineGraphViewUserProperty.pinStageHistoryForCurrentUser()) {
+            return List.of(new StageHistoryTab(target));
         }
-        return List.of(new Tab(target) {
-            @Override
-            public String getIconFileName() {
-                return action.getIconFileName();
-            }
-
-            @Override
-            public String getDisplayName() {
-                return action.getDisplayName();
-            }
-
-            @Override
-            public String getUrlName() {
-                return action.getUrlName();
-            }
-        });
+        return List.of(new StageDurationsAction());
     }
 }

@@ -22,6 +22,7 @@ import { useInputTooltip } from "../../common/components/use-input-tooltip.ts";
 import { LocalizedMessageKey, useMessages } from "../../common/i18n/index.ts";
 import { RunStatus } from "../../common/RestClient.tsx";
 import LiveTotal from "../../common/utils/live-total.tsx";
+import { usePreviousRunLabel } from "../../common/utils/status-label.ts";
 import {
   PendingInput,
   Result,
@@ -41,6 +42,7 @@ export default function RunSnippet({
   runPath: string;
 }) {
   const messages = useMessages();
+  const previousRunLabel = usePreviousRunLabel();
   const ref = useRef<HTMLDivElement>(null);
   const stages = useMemo(() => expandMatrixStages(run.stages), [run.stages]);
   const maxVisible = useFittingSlots(ref, stages);
@@ -89,7 +91,18 @@ export default function RunSnippet({
           // Placeholders come from the previous run, so there's no duration or stage to link to yet
           if (e.skeleton) {
             return (
-              <Tooltip content={e.name} key={e.id} delay={TOOLTIP_DELAY}>
+              <Tooltip
+                content={
+                  <div style={{ textAlign: "center" }}>
+                    <div>{e.name}</div>
+                    <div className="jenkins-!-text-color-secondary">
+                      {previousRunLabel(e.state)}
+                    </div>
+                  </div>
+                }
+                key={e.id}
+                delay={TOOLTIP_DELAY}
+              >
                 <span>
                   <StatusIcon status={e.state} skeleton />
                 </span>

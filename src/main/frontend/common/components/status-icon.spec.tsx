@@ -24,6 +24,13 @@ describe("StatusIcon", () => {
     });
   });
 
+  it("says a placeholder's result is from the previous run", () => {
+    render(<StatusIcon status={Result.success} skeleton />);
+    expect(
+      screen.getByRole("img", { name: "Previous run: Success" }),
+    ).toBeInTheDocument();
+  });
+
   describe("useStageProgress", function () {
     const now = Date.now();
     beforeEach(() => {

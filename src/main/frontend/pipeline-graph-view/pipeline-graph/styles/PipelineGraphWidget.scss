@@ -110,6 +110,11 @@
   }
 }
 
+.PWGx-pipeline-node-counter--status {
+  border-color: var(--color);
+  color: var(--color);
+}
+
 .PWGx-pipeline-node-terminal {
   width: 10px;
   height: 10px;

@@ -18,6 +18,7 @@ import {
   Result,
   StageInfo,
 } from "../PipelineGraphModel.tsx";
+import { aggregateStates } from "./useCollapsedStages.ts";
 
 type SVGChildren = Array<any>; // Fixme: Maybe refine this? Not sure what should go here, we have working code I can't make typecheck
 
@@ -50,6 +51,11 @@ function NodeImpl({
 
   if (node.isPlaceholder) {
     if (node.type === "counter") {
+      // Skeleton stages come from the previous run, so they have no status yet.
+      const states = node.stages
+        .filter((stage) => !stage.skeleton)
+        .map((stage) => stage.state);
+      const state = states.length > 0 ? aggregateStates(states) : undefined;
       const tooltip = (
         <ol className="pgv-node__counter-tooltip">
           {node.stages.map((stage) => (
@@ -85,8 +91,18 @@ function NodeImpl({
             }}
             className={"PWGx-pipeline-node"}
           >
-            <span className={"PWGx-pipeline-node-counter"}>
+            <span
+              className={classNames(
+                "PWGx-pipeline-node-counter",
+                state
+                  ? `PWGx-pipeline-node-counter--status ${resultToColor(state, false)}`
+                  : "",
+              )}
+            >
               {node.stages.length}
+              {state && (
+                <span className="jenkins-visually-hidden"> {state}</span>
+              )}
             </span>
           </div>
         </Tooltip>

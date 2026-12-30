@@ -119,6 +119,53 @@ describe("Counter node with 50+ parallel stages", () => {
   });
 });
 
+describe("Counter node status", () => {
+  function renderCounter(stages: Partial<StageInfo>[]) {
+    const counterNode: CounterNodeInfo = {
+      x: 100,
+      y: 50,
+      name: "Counter",
+      id: -2,
+      isPlaceholder: true,
+      key: "counter-node",
+      type: "counter",
+      stages: stages.map(
+        (stage, id) =>
+          ({ name: `S${id}`, id, children: [], ...stage }) as StageInfo,
+      ),
+    };
+    render(<Node node={counterNode} isSelected={false} currentRunPath="/" />);
+    return screen.getByText(String(stages.length));
+  }
+
+  it.each([
+    [[Result.success, Result.failure, Result.unstable], "error", "failure"],
+    [[Result.success, Result.unstable, Result.aborted], "warning", "unstable"],
+    [[Result.success, Result.aborted, Result.paused], "skipped", "aborted"],
+    [[Result.success, Result.paused, Result.running], "accent", "paused"],
+    [[Result.success, Result.running], "accent", "running"],
+    [[Result.success, Result.skipped], "success", "success"],
+  ])("shows the worst state of %j", (states, color, label) => {
+    const counter = renderCounter(states.map((state) => ({ state })));
+    expect(counter).toHaveClass(`jenkins-!-${color}-color`);
+    expect(counter).toHaveTextContent(label);
+  });
+
+  it("ignores stages which have only run in the previous build", () => {
+    const counter = renderCounter([
+      { state: Result.running },
+      { state: Result.failure, skeleton: true },
+    ]);
+    expect(counter).toHaveClass("jenkins-!-accent-color");
+  });
+
+  it("has no status when every stage is from the previous build", () => {
+    const counter = renderCounter([{ state: Result.failure, skeleton: true }]);
+    expect(counter).toHaveTextContent(/^1$/);
+    expect(counter).toHaveClass("PWGx-pipeline-node-counter", { exact: true });
+  });
+});
+
 describe("Stage node waiting for input", () => {
   const fetchMock = vi.fn();
 

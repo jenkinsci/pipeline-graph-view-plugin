@@ -72,22 +72,20 @@ function isTransparentState(state: Result): boolean {
   return state === Result.skipped || state === Result.not_built;
 }
 
+/** The worst of the given states. Skipped and not built stages only count when there is nothing else. */
+export function aggregateStates(states: Result[]): Result {
+  const relevant = states.filter((state) => !isTransparentState(state));
+  return (relevant.length > 0 ? relevant : states).reduce(
+    worstState,
+    Result.unknown,
+  );
+}
+
 function aggregateChildState(stage: StageInfo): Result {
-  let all = stage.state;
-  let nonTransparent: Result | null = isTransparentState(stage.state)
-    ? null
-    : stage.state;
-  for (const child of stage.children) {
-    const childState = aggregateChildState(child);
-    all = worstState(all, childState);
-    if (!isTransparentState(childState)) {
-      nonTransparent =
-        nonTransparent == null
-          ? childState
-          : worstState(nonTransparent, childState);
-    }
-  }
-  return nonTransparent ?? all;
+  return aggregateStates([
+    stage.state,
+    ...stage.children.map(aggregateChildState),
+  ]);
 }
 
 export function collapseSelectiveStages(

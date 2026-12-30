@@ -429,6 +429,36 @@ describe("selectCollapsedStages", () => {
     ]);
   });
 
+  it("shows a collapsed parallel block inside a branch", () => {
+    const stages = [
+      stage(
+        "Parallel",
+        [
+          parallel("B", [
+            stage("Build"),
+            stage(
+              "Parallel",
+              [parallel("B1"), parallel("B2")],
+              "PARALLEL_BLOCK",
+            ),
+            stage("Archive"),
+          ]),
+          parallel("C", [stage("C1"), stage("C2"), stage("C3")]),
+        ],
+        "PARALLEL_BLOCK",
+      ),
+    ];
+    const { visible, overflow } = selectCollapsedStages(stages, 7);
+    expect(names(visible)).toEqual(["B", "Build", "Parallel", "Archive", "C"]);
+    expect(names(overflow)).toEqual([
+      "B / B1",
+      "B / B2",
+      "C / C1",
+      "C / C2",
+      "C / C3",
+    ]);
+  });
+
   it("keeps sequential parent stages next to their children", () => {
     const stages = [
       stage("Outer", [stage("Inner 1"), stage("Inner 2")]),

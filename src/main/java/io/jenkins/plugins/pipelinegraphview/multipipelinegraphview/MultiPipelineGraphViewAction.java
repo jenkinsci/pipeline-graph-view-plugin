@@ -134,12 +134,6 @@ public class MultiPipelineGraphViewAction implements Action, IconSpec {
         return target;
     }
 
-    public String getNormalizedParentJobPath() {
-        boolean isMultiBranch =
-                target.getProperty("org.jenkinsci.plugins.workflow.multibranch.BranchJobProperty") != null;
-        return isMultiBranch ? target.getParent().getUrl() : target.getUrl();
-    }
-
     /** Appended to the graph endpoint URLs, so immutable responses change with the graph cache. */
     public int getGraphCacheVersion() {
         return PipelineGraphViewCache.SCHEMA_VERSION;

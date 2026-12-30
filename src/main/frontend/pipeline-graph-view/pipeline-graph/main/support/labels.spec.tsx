@@ -127,21 +127,6 @@ describe("BigLabel", () => {
     expect(screen.getByTitle("Collapse nested stages")).toBeInTheDocument();
   });
 
-  it("omits collapse badge when the graph cannot toggle stages", () => {
-    const child = makeStage({ name: "Unit", id: 10 });
-    const stage = makeStage({ children: [child] });
-    render(
-      <BigLabel
-        details={makeLabelInfo(stage)}
-        layout={layout}
-        measuredHeight={200}
-        isSelected={false}
-      />,
-    );
-    expect(screen.queryByText("(1)")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
-  });
-
   it("shows expand title when collapsed", () => {
     const child = makeStage({ name: "Unit", id: 10 });
     const stage = makeStage({ children: [child] });

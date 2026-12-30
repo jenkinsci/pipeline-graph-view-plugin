@@ -102,17 +102,12 @@
   font-size: var(--font-size-xs);
   font-weight: var(--font-bold-weight);
   cursor: default;
-  border: 2px solid variables.$graph-connector-grey;
-  color: var(--text-color-secondary);
+  border: 2px solid var(--color);
+  color: var(--color);
 
   &::before {
     display: none !important;
   }
-}
-
-.PWGx-pipeline-node-counter--status {
-  border-color: var(--color);
-  color: var(--color);
 }
 
 .PWGx-pipeline-node-terminal {

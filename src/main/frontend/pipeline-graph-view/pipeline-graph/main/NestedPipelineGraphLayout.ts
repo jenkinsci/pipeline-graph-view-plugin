@@ -152,12 +152,13 @@ function maxGraphNodeProp(
  * A stage that only wraps parallel branches is represented by its branches. The
  * branches themselves always keep their column: the stages inside them often
  * share the same names (e.g. "Compile" and "Test" for every platform), so they
- * cannot be told apart without the branch name.
+ * cannot be told apart without the branch name. A stage without children, such as
+ * a collapsed one, has nothing else to represent it.
  */
 function isShownWhenCollapsed(stage: StageInfo, level: number): boolean {
-  if (stage.type === "PARALLEL") return true;
+  if (stage.children.length === 0 || stage.type === "PARALLEL") return true;
   if (level > 1) return stage.type !== "PARALLEL_BLOCK";
-  return stage.children[0]?.type !== "PARALLEL";
+  return stage.children[0].type !== "PARALLEL";
 }
 
 function collectCollapsedStages(
@@ -173,7 +174,10 @@ function collectCollapsedStages(
   }
 }
 
-/** All stages the collapsed layout would show given unlimited space, named by their path. */
+/**
+ * All stages the collapsed layout would show given unlimited space, named by
+ * their path. Parallel blocks only have a generated name, so it is left out.
+ */
 function collectStagesWithPath(
   stages: StageInfo[],
   level: number = 0,
@@ -181,11 +185,8 @@ function collectStagesWithPath(
 ): StageInfo[] {
   return stages.flatMap((stage) => {
     const name = parentPath + stage.name;
-    const nested = collectStagesWithPath(
-      stage.children,
-      level + 1,
-      `${name} / `,
-    );
+    const path = stage.type === "PARALLEL_BLOCK" ? parentPath : `${name} / `;
+    const nested = collectStagesWithPath(stage.children, level + 1, path);
     return isShownWhenCollapsed(stage, level)
       ? [{ ...stage, name }, ...nested]
       : nested;

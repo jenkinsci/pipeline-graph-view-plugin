@@ -23,12 +23,13 @@ the pipeline has at least one collapsible stage.
 ## State persistence
 
 Your collapsed/expanded choices are saved in the browser's localStorage and
-survive page refreshes. State is shared across views (build page, graph overview)
-for the same job and build number. Each build has its own independent state.
+survive page refreshes. They apply to every build of the job, on both the build
+page and the Stages page. In a multibranch project they apply to all branches.
 
 The stage summary on the job page does not use these choices. It shows all
 top-level stages first and then expands nested stages level by level, as far as
 the available width allows, so every user sees the same summary.
 
 Stages that do not fit are listed in the number at the end of the row, which has
-the colour of their worst result. Hover over it to see each stage and open it.
+the colour of their worst result. Hover over it to see each stage, open it or
+respond to its input.

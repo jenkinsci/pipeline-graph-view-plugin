@@ -10,6 +10,7 @@ import {
 } from "../../../../common/components/status-icon.tsx";
 import Tooltip from "../../../../common/components/tooltip.tsx";
 import { useInputTooltip } from "../../../../common/components/use-input-tooltip.ts";
+import { InputStep } from "../../../../common/RestClient.tsx";
 import { classNames } from "../../../../common/utils/classnames.ts";
 import LiveTotal from "../../../../common/utils/live-total.tsx";
 import {
@@ -51,36 +52,44 @@ function NodeImpl({
 
   if (node.isPlaceholder) {
     if (node.type === "counter") {
-      // Skeleton stages come from the previous run, so they have no status yet.
-      const states = node.stages
-        .filter((stage) => !stage.skeleton)
-        .map((stage) => stage.state);
-      const state = states.length > 0 ? aggregateStates(states) : undefined;
+      const state = aggregateStates(node.stages.map((stage) => stage.state));
       const tooltip = (
         <ol className="pgv-node__counter-tooltip">
-          {node.stages.map((stage) => (
-            <li key={stage.id}>
-              <a
-                className={"jenkins-button jenkins-button--tertiary"}
-                href={document.head.dataset.rooturl + stage.url}
-              >
-                <StageStatusIcon stage={stage} />
-                {stage.name}
-                <span style={{ color: "var(--text-color-secondary)" }}>
-                  <LiveTotal
-                    total={stage.totalDurationMillis}
-                    start={stage.startTimeMillis}
-                    paused={stage.pauseLiveTotal}
-                  />
-                </span>
-              </a>
-            </li>
-          ))}
+          {node.stages.map((stage) => {
+            const input = getPendingInput(stage);
+            return (
+              <li key={stage.id}>
+                <a
+                  className={"jenkins-button jenkins-button--tertiary"}
+                  href={document.head.dataset.rooturl + stage.url}
+                >
+                  <StageStatusIcon stage={stage} />
+                  {stage.name}
+                  <span style={{ color: "var(--text-color-secondary)" }}>
+                    <LiveTotal
+                      total={stage.totalDurationMillis}
+                      start={stage.startTimeMillis}
+                      paused={stage.pauseLiveTotal}
+                    />
+                  </span>
+                </a>
+                {input && (
+                  <div className="pgv-node-tooltip pgv-node-tooltip--input">
+                    <PendingInput
+                      input={input}
+                      currentRunPath={currentRunPath}
+                      onAction={hideInputTooltip}
+                    />
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ol>
       );
 
       return (
-        <Tooltip content={tooltip} interactive appendTo={document.body}>
+        <Tooltip content={tooltip} {...inputTooltipProps}>
           <div
             key={key}
             style={{
@@ -94,15 +103,11 @@ function NodeImpl({
             <span
               className={classNames(
                 "PWGx-pipeline-node-counter",
-                state
-                  ? `PWGx-pipeline-node-counter--status ${resultToColor(state, false)}`
-                  : "",
+                resultToColor(state, false),
               )}
             >
               {node.stages.length}
-              {state && (
-                <span className="jenkins-visually-hidden"> {state}</span>
-              )}
+              <span className="jenkins-visually-hidden"> {state}</span>
             </span>
           </div>
         </Tooltip>
@@ -172,27 +177,16 @@ function NodeImpl({
       ? node.stage.causeOfBlockage
       : undefined;
 
-  const pendingInput =
-    node.stage.state === Result.paused && !node.stage.skeleton
-      ? node.stage.inputStep
-      : undefined;
+  const pendingInput = getPendingInput(node.stage);
 
   let tooltip: ReactElement;
   if (pendingInput) {
     tooltip = (
       <div className="pgv-node-tooltip pgv-node-tooltip--input">
         {collapsed && <div>{title}</div>}
-        <div className="pgv-node-tooltip__input-message">
-          {pendingInput.message}
-        </div>
-        <InputApprovers
+        <PendingInput
           input={pendingInput}
-          className="pgv-node-tooltip__input-approvers"
-        />
-        <InputStepControls
-          input={pendingInput}
-          baseUrl={`${currentRunPath}input/${pendingInput.id}/`}
-          className="pgv-node-tooltip__input-controls"
+          currentRunPath={currentRunPath}
           onAction={hideInputTooltip}
         />
       </div>
@@ -245,6 +239,38 @@ function NodeImpl({
         )}
       </div>
     </Tooltip>
+  );
+}
+
+function getPendingInput(stage: StageInfo): InputStep | undefined {
+  return stage.state === Result.paused && !stage.skeleton
+    ? stage.inputStep
+    : undefined;
+}
+
+function PendingInput({
+  input,
+  currentRunPath,
+  onAction,
+}: {
+  input: InputStep;
+  currentRunPath: string;
+  onAction: () => void;
+}) {
+  return (
+    <>
+      <div className="pgv-node-tooltip__input-message">{input.message}</div>
+      <InputApprovers
+        input={input}
+        className="pgv-node-tooltip__input-approvers"
+      />
+      <InputStepControls
+        input={input}
+        baseUrl={`${currentRunPath}input/${input.id}/`}
+        className="pgv-node-tooltip__input-controls"
+        onAction={onAction}
+      />
+    </>
   );
 }
 

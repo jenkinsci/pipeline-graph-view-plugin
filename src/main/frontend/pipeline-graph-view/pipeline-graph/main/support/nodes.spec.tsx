@@ -150,20 +150,6 @@ describe("Counter node status", () => {
     expect(counter).toHaveClass(`jenkins-!-${color}-color`);
     expect(counter).toHaveTextContent(label);
   });
-
-  it("ignores stages which have only run in the previous build", () => {
-    const counter = renderCounter([
-      { state: Result.running },
-      { state: Result.failure, skeleton: true },
-    ]);
-    expect(counter).toHaveClass("jenkins-!-accent-color");
-  });
-
-  it("has no status when every stage is from the previous build", () => {
-    const counter = renderCounter([{ state: Result.failure, skeleton: true }]);
-    expect(counter).toHaveTextContent(/^1$/);
-    expect(counter).toHaveClass("PWGx-pipeline-node-counter", { exact: true });
-  });
 });
 
 describe("Stage node waiting for input", () => {
@@ -235,6 +221,36 @@ describe("Stage node waiting for input", () => {
       expect(
         screen.getByText("Deploy to production?").closest(".tippy-box"),
       ).toHaveAttribute("data-state", "hidden"),
+    );
+  });
+
+  it("proceeds with the input of a stage listed by the counter node", () => {
+    const counterNode: CounterNodeInfo = {
+      x: 100,
+      y: 50,
+      name: "Counter",
+      id: -2,
+      isPlaceholder: true,
+      key: "counter-node",
+      type: "counter",
+      stages: [
+        stageNode({ id: 6, state: Result.success }).stage,
+        stageNode({ inputStep }).stage,
+      ],
+    };
+    render(
+      <Node
+        node={counterNode}
+        isSelected={false}
+        currentRunPath="/jenkins/job/example/1/"
+      />,
+    );
+    hover();
+
+    fireEvent.click(screen.getByRole("button", { name: "Deploy" }));
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/jenkins/job/example/1/input/Approve/proceedEmpty",
+      { method: "POST", headers: { "Jenkins-Crumb": "crumb" } },
     );
   });
 

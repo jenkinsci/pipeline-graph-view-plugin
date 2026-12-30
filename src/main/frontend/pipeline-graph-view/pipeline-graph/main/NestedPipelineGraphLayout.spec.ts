@@ -277,7 +277,7 @@ describe("selectCollapsedStages", () => {
   }
 
   it("expands everything when it fits", () => {
-    expect(names(selectCollapsedStages(issueExample(), 20))).toEqual([
+    expect(names(selectCollapsedStages(issueExample(), 20).visible)).toEqual([
       "Bootstrap",
       "Add M.",
       "GChecks",
@@ -297,7 +297,7 @@ describe("selectCollapsedStages", () => {
   });
 
   it("shows only top-level stages when nothing else fits", () => {
-    const result = selectCollapsedStages(issueExample(), 6);
+    const result = selectCollapsedStages(issueExample(), 6).visible;
     expect(names(result)).toEqual([
       "Bootstrap",
       "Pre-Build",
@@ -309,20 +309,54 @@ describe("selectCollapsedStages", () => {
     expect(result[3].collapsedChildCount).toBe(6);
   });
 
-  it("keeps top-level stages for the counter node when they do not fit", () => {
-    expect(names(selectCollapsedStages(issueExample(), 3))).toEqual([
-      "Bootstrap",
-      "Pre-Build",
+  it("overflows top-level stages that do not fit", () => {
+    const { visible, overflow } = selectCollapsedStages(issueExample(), 3);
+    expect(names(visible)).toEqual(["Bootstrap", "Pre-Build"]);
+    expect(names(overflow)).toEqual([
+      "Pre-Build / Add M.",
+      "Pre-Build / GChecks",
+      "Pre-Build / RChecks",
       "X",
-      "Build",
+      "Build / MSVC",
+      "Build / MSVC / Compile",
+      "Build / MSVC / Test",
+      "Build / GCC",
+      "Build / GCC / Compile",
+      "Build / GCC / Test",
+      "Build / Clang",
+      "Build / Clang / Compile",
+      "Build / Clang / Test",
       "Verify",
     ]);
+  });
+
+  it("overflows the nested stages of visible collapsed stages", () => {
+    const { visible, overflow } = selectCollapsedStages(issueExample(), 10);
+    expect(names(visible)).toContain("Verify");
+    expect(names(overflow)).toEqual([
+      "Build / MSVC / Compile",
+      "Build / MSVC / Test",
+      "Build / GCC / Compile",
+      "Build / GCC / Test",
+      "Build / Clang / Compile",
+      "Build / Clang / Test",
+    ]);
+  });
+
+  it("reserves a column for the counter node only when stages are left out", () => {
+    const all = selectCollapsedStages(issueExample(), 15);
+    expect(all.visible).toHaveLength(15);
+    expect(all.overflow).toEqual([]);
+
+    const some = selectCollapsedStages(issueExample(), 14);
+    expect(some.visible).toHaveLength(13);
+    expect(some.overflow).toHaveLength(2);
   });
 
   it("expands a whole level before going deeper", () => {
     // Expanding both parallel stages needs 9 columns; each branch of
     // "Build" would need 2 more.
-    expect(names(selectCollapsedStages(issueExample(), 9))).toEqual([
+    expect(names(selectCollapsedStages(issueExample(), 10).visible)).toEqual([
       "Bootstrap",
       "Add M.",
       "GChecks",
@@ -336,7 +370,7 @@ describe("selectCollapsedStages", () => {
   });
 
   it("expands as many stages of a level as fit, in stage order", () => {
-    expect(names(selectCollapsedStages(issueExample(), 13))).toEqual([
+    expect(names(selectCollapsedStages(issueExample(), 14).visible)).toEqual([
       "Bootstrap",
       "Add M.",
       "GChecks",
@@ -356,7 +390,7 @@ describe("selectCollapsedStages", () => {
   it("stops before the next level when a stage does not fit", () => {
     // "Pre-Build" fits (7 columns) but "Build" does not (9 columns), so the
     // next level must not be expanded either.
-    expect(names(selectCollapsedStages(issueExample(), 8))).toEqual([
+    expect(names(selectCollapsedStages(issueExample(), 9).visible)).toEqual([
       "Bootstrap",
       "Add M.",
       "GChecks",
@@ -374,14 +408,18 @@ describe("selectCollapsedStages", () => {
     ];
     // "A" fits (3 columns) but "B" does not (7 columns), so "A1" stays
     // collapsed even though it would fit on its own.
-    expect(names(selectCollapsedStages(stages, 5))).toEqual(["A", "A1", "B"]);
+    expect(names(selectCollapsedStages(stages, 6).visible)).toEqual([
+      "A",
+      "A1",
+      "B",
+    ]);
   });
 
   it("keeps the branch name when a branch wraps further parallel branches", () => {
     const platform = (name: string) =>
       parallel(name, [parallel("Smoke"), parallel("Integration")]);
     const stages = [stage("Test", [platform("Windows"), platform("Linux")])];
-    expect(names(selectCollapsedStages(stages, 6))).toEqual([
+    expect(names(selectCollapsedStages(stages, 6).visible)).toEqual([
       "Windows",
       "Smoke",
       "Integration",
@@ -396,13 +434,16 @@ describe("selectCollapsedStages", () => {
       stage("Outer", [stage("Inner 1"), stage("Inner 2")]),
       stage("Last"),
     ];
-    expect(names(selectCollapsedStages(stages, 4))).toEqual([
+    expect(names(selectCollapsedStages(stages, 4).visible)).toEqual([
       "Outer",
       "Inner 1",
       "Inner 2",
       "Last",
     ]);
-    expect(names(selectCollapsedStages(stages, 3))).toEqual(["Outer", "Last"]);
+    expect(names(selectCollapsedStages(stages, 3).visible)).toEqual([
+      "Outer",
+      "Last",
+    ]);
   });
 
   it("aggregates the state of collapsed children", () => {
@@ -410,9 +451,10 @@ describe("selectCollapsedStages", () => {
       stage("Build", [
         parallel("Linux"),
         stage("Windows", [], "PARALLEL", Result.failure),
+        parallel("macOS"),
       ]),
     ];
-    const result = selectCollapsedStages(stages, 1);
+    const result = selectCollapsedStages(stages, 2).visible;
     expect(names(result)).toEqual(["Build"]);
     expect(result[0].state).toBe(Result.failure);
   });

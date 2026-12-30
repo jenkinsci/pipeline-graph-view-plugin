@@ -173,6 +173,32 @@ function collectCollapsedStages(
   }
 }
 
+/** All stages the collapsed layout would show given unlimited space, named by their path. */
+function collectStagesWithPath(
+  stages: StageInfo[],
+  level: number = 0,
+  parentPath: string = "",
+): StageInfo[] {
+  return stages.flatMap((stage) => {
+    const name = parentPath + stage.name;
+    const nested = collectStagesWithPath(
+      stage.children,
+      level + 1,
+      `${name} / `,
+    );
+    return isShownWhenCollapsed(stage, level)
+      ? [{ ...stage, name }, ...nested]
+      : nested;
+  });
+}
+
+interface CollapsedStages {
+  /** Stages with their own column. */
+  visible: StageInfo[];
+  /** Stages left out for lack of space, listed by the counter node. */
+  overflow: StageInfo[];
+}
+
 /**
  * Linearize the stages for the collapsed (summary) layout so that they fit
  * into the given number of columns.
@@ -182,11 +208,17 @@ function collectCollapsedStages(
  * result still fits. A level is only expanded once every stage on the level
  * above it was expanded. Stages that stay collapsed are shown as a single
  * column with the aggregated state of their children.
+ *
+ * When any stage is left out, one column is reserved for the counter node.
  */
 export function selectCollapsedStages(
   stages: StageInfo[],
   maxColumns: number,
-): StageInfo[] {
+): CollapsedStages {
+  const allStages = collectStagesWithPath(stages);
+  const availableColumns =
+    allStages.length > maxColumns ? maxColumns - 1 : maxColumns;
+
   const collapsedIds = collectParentStageIds(stages);
   let columns = stages.length;
   let level = stages;
@@ -200,7 +232,7 @@ export function selectCollapsedStages(
       // after the stage when the stage keeps its own column.
       const extraColumns =
         stage.children.length - (isShownWhenCollapsed(stage, depth) ? 0 : 1);
-      if (columns + extraColumns > maxColumns) {
+      if (columns + extraColumns > availableColumns) {
         levelFullyExpanded = false;
         continue;
       }
@@ -219,7 +251,34 @@ export function selectCollapsedStages(
     collapseSelectiveStages(stages, collapsedIds),
     0,
   );
-  return collapsedStages;
+  const visible = collapsedStages.slice(0, availableColumns);
+  const visibleIds = new Set(visible.map((stage) => stage.id));
+  return {
+    visible,
+    overflow: allStages.filter((stage) => !visibleIds.has(stage.id)),
+  };
+}
+
+/**
+ * Nested stages are not shown in top-level-only mode, so drop them. This also
+ * hides the collapse badge, which would have nothing to collapse here. The user
+ * chose to hide them, so they are not part of the overflow either.
+ */
+function selectTopLevelStages(
+  stages: StageInfo[],
+  maxColumns: number,
+): CollapsedStages {
+  const topLevelStages = stages.map((stage) => ({
+    ...stage,
+    children: [],
+    collapsedChildCount: undefined,
+  }));
+  const availableColumns =
+    stages.length > maxColumns ? maxColumns - 1 : maxColumns;
+  return {
+    visible: topLevelStages.slice(0, availableColumns),
+    overflow: topLevelStages.slice(availableColumns),
+  };
 }
 
 function buildGraphCollapsed(
@@ -231,27 +290,17 @@ function buildGraphCollapsed(
   maxColumnsWhenCollapsed: number,
   topLevelStagesOnly: boolean,
 ) {
-  // Nested stages are not shown in top-level-only mode, so drop them. This
-  // also hides the collapse badge, which would have nothing to collapse here.
-  const collapsedStages: StageInfo[] = topLevelStagesOnly
-    ? stages.map((stage) => ({
-        ...stage,
-        children: [],
-        collapsedChildCount: undefined,
-      }))
+  const { visible, overflow } = topLevelStagesOnly
+    ? selectTopLevelStages(stages, maxColumnsWhenCollapsed)
     : selectCollapsedStages(stages, maxColumnsWhenCollapsed);
 
-  const breakPoint =
-    collapsedStages.length > maxColumnsWhenCollapsed
-      ? maxColumnsWhenCollapsed - 1 // Make space for counter node.
-      : collapsedStages.length;
   root.children.push(
-    ...collapsedStages.slice(0, breakPoint).map((stage: StageInfo) => ({
+    ...visible.map((stage: StageInfo) => ({
       ...makeNodeForStage(stage, layout, showNames),
       hasTiming: showDurations,
     })),
   );
-  if (collapsedStages.length > breakPoint) {
+  if (overflow.length > 0) {
     root.children.push({
       ...baseGraphNode(layout),
       isPlaceholder: true,
@@ -259,7 +308,7 @@ function buildGraphCollapsed(
       name: "Counter",
       key: "counter-node",
       id: -2,
-      stages: collapsedStages.slice(breakPoint),
+      stages: overflow,
     });
   }
 

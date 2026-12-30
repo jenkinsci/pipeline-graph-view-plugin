@@ -29,3 +29,6 @@ for the same job and build number. Each build has its own independent state.
 The stage summary on the job page does not use these choices. It shows all
 top-level stages first and then expands nested stages level by level, as far as
 the available width allows, so every user sees the same summary.
+
+Stages that do not fit are listed in the number at the end of the row. Hover
+over it to see their status and open them.

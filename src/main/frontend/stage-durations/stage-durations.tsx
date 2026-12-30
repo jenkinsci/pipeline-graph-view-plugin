@@ -221,22 +221,18 @@ export default function StageDurations({ jobPath }: { jobPath: string }) {
   };
   const pages = (older || starts.length > 0) && (
     <div className="pgv-stage-durations__pages">
-      <button
-        type="button"
-        className="jenkins-button jenkins-button--tertiary"
+      <PageButton
+        label={messages.format(LocalizedMessageKey.stageDurationsOlderBuilds)}
+        arrow="M265 400L121 256l144-144M141 256h250"
         disabled={!older}
         onClick={() => older && turnTo([...starts, older])}
-      >
-        {messages.format(LocalizedMessageKey.stageDurationsOlderBuilds)}
-      </button>
-      <button
-        type="button"
-        className="jenkins-button jenkins-button--tertiary"
+      />
+      <PageButton
+        label={messages.format(LocalizedMessageKey.stageDurationsNewerBuilds)}
+        arrow="M247 112l144 144-144 144M371 256H121"
         disabled={starts.length === 0}
         onClick={() => turnTo(starts.slice(0, -1))}
-      >
-        {messages.format(LocalizedMessageKey.stageDurationsNewerBuilds)}
-      </button>
+      />
     </div>
   );
 
@@ -293,6 +289,42 @@ export default function StageDurations({ jobPath }: { jobPath: string }) {
 }
 
 const NO_RUNS: RunInfo[] = [];
+
+function PageButton({
+  label,
+  arrow,
+  disabled,
+  onClick,
+}: {
+  label: string;
+  /** The path of the arrow, which points the way the builds are in the table. */
+  arrow: string;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <Tooltip content={label}>
+      <button
+        type="button"
+        className="jenkins-button jenkins-button--tertiary"
+        aria-label={label}
+        disabled={disabled}
+        onClick={onClick}
+      >
+        <svg viewBox="0 0 512 512" aria-hidden="true">
+          <path
+            d={arrow}
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="32"
+          />
+        </svg>
+      </button>
+    </Tooltip>
+  );
+}
 
 /** Puts its content beside the page's title, or in place where there's no title. */
 function Controls({ children }: { children: ReactNode }) {
@@ -433,6 +465,7 @@ export function StageDurationsView({
   const messages = useMessages();
   const [hovered, setHovered] = useState<number>();
   const scroller = useRef<HTMLDivElement>(null);
+  const footer = useRef<HTMLDivElement>(null);
 
   // Every build loaded, oldest first
   const history: Build[] = useMemo(
@@ -484,14 +517,15 @@ export function StageDurationsView({
 
   const loaded = history.every((build) => build.stages);
 
-  // Fits the table into the window below it, so its header row stays in view as it scrolls. The
-  // controls and changes above it come and go, so it's measured again after every render and
-  // whenever the page around it changes size.
+  // Fits the table into the window below it, so its header row and the footer stay in view as it
+  // scrolls. The controls and changes above it come and go, so it's measured again after every
+  // render and whenever the page around it changes size.
   const fit = useCallback(() => {
     const element = scroller.current;
     if (element) {
       const top = element.getBoundingClientRect().top + window.scrollY;
-      element.style.maxHeight = `max(20rem, ${window.innerHeight - top - 16}px)`;
+      const below = (footer.current?.offsetHeight ?? 0) + 32;
+      element.style.maxHeight = `max(20rem, ${window.innerHeight - top - below}px)`;
     }
   }, []);
   useLayoutEffect(fit);
@@ -576,21 +610,18 @@ export function StageDurationsView({
     <div className="pgv-stage-durations" aria-busy={loading}>
       <Controls>{toolbar}</Controls>
 
-      <div className="pgv-stage-durations__heading">
-        <Changes
-          rows={rows}
-          history={history}
-          loaded={loaded}
-          filtering={filtering}
-          changedOnly={options.changedOnly}
-          onChangedOnly={(changedOnly) => onOptions({ changedOnly })}
-          focused={focused}
-          onFocus={(name) =>
-            onOptions({ stage: focused === name ? undefined : name })
-          }
-        />
-        {pages}
-      </div>
+      <Changes
+        rows={rows}
+        history={history}
+        loaded={loaded}
+        filtering={filtering}
+        changedOnly={options.changedOnly}
+        onChangedOnly={(changedOnly) => onOptions({ changedOnly })}
+        focused={focused}
+        onFocus={(name) =>
+          onOptions({ stage: focused === name ? undefined : name })
+        }
+      />
 
       <div role="status" className="pgv-stage-durations__visually-hidden">
         {narrowed &&
@@ -718,7 +749,10 @@ export function StageDurationsView({
         </table>
       </div>
 
-      <Legend rows={rows} count={builds.length} latest={latest} />
+      <div className="pgv-stage-durations__footer" ref={footer}>
+        {pages}
+        <Legend rows={rows} count={builds.length} latest={latest} />
+      </div>
     </div>
   );
 }

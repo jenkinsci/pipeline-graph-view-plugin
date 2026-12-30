@@ -33,6 +33,8 @@ import org.jenkinsci.plugins.workflow.test.steps.SemaphoreStep;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.jvnet.hudson.test.Issue;
 import org.jvnet.hudson.test.JenkinsRule;
 import org.jvnet.hudson.test.LogRecorder;
@@ -782,5 +784,20 @@ class PipelineStepApiTest {
 
         assertThat(buildStepNode.buildStep.classicUrl(), is("job/downstream/1/"));
         assertThat(buildStepNode.buildStep.pipelineViewUrl(), is("job/downstream/1/stages"));
+    }
+
+    @Issue("799")
+    @ParameterizedTest
+    @ValueSource(strings = {"gh799_ignoredFailureInNestedStage", "gh799_postFailsAfterFailure", "gh799_onlyPostFails"})
+    void failedNodeIsTheCauseOfTheFailure(String name) throws Exception {
+        WorkflowRun run = TestUtils.createAndRunJob(j, name, name + ".jenkinsfile", Result.FAILURE);
+
+        PipelineStepList allSteps = new PipelineStepApi(run).getAllSteps();
+
+        PipelineStep failed = allSteps.steps.stream()
+                .filter(step -> step.id.equals(allSteps.failedNodeId))
+                .findFirst()
+                .orElseThrow();
+        assertThat(failed.name, is("cause"));
     }
 }

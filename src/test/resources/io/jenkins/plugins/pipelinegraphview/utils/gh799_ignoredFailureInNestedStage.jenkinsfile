@@ -1,0 +1,8 @@
+stage('Outer') {
+    stage('Inner') {
+        catchError(buildResult: 'SUCCESS', stageResult: 'FAILURE') {
+            error 'ignored'
+        }
+    }
+    error 'cause'
+}

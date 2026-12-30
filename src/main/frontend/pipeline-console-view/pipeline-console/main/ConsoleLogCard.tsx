@@ -117,6 +117,7 @@ export default function ConsoleLogCard({
               <LiveTotal
                 total={step.totalDurationMillis}
                 start={step.startTimeMillis}
+                wholeSeconds
               />
             </span>
           </div>

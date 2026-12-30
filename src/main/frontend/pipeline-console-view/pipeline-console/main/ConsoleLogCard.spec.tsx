@@ -74,6 +74,22 @@ describe("ConsoleLogCard", () => {
     ).toHaveAttribute("href", "/jenkins/job/name/1/stages/log?nodeId=2");
   });
 
+  it.each([
+    [0, "<1s"],
+    [41, "<1s"],
+    [999, "<1s"],
+    [1_000, "1s"],
+    [595_000, "9m 55s"],
+  ])("shows a completed step of %ims as %s", (totalDurationMillis, text) => {
+    const { getByText } = render(
+      <ConsoleLogCard
+        {...DefaultTestProps}
+        step={{ ...baseStep, totalDurationMillis }}
+      />,
+    );
+    expect(getByText(text)).toBeInTheDocument();
+  });
+
   it("renders step console when expanded", async () => {
     const { getByText, findByText } = render(
       <ConsoleLogCard {...DefaultTestProps} />,

@@ -2,6 +2,7 @@ import "./stage-durations.scss";
 
 import {
   memo,
+  ReactNode,
   useCallback,
   useEffect,
   useId,
@@ -12,6 +13,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
+import FilterDropdown from "../common/components/filter-dropdown.tsx";
 import StatusIcon, {
   StageStatusIcon,
 } from "../common/components/status-icon.tsx";
@@ -25,13 +27,13 @@ import useRunPoller from "../common/tree-api.ts";
 import LiveTotal from "../common/utils/live-total.tsx";
 import { exact, humanise } from "../common/utils/timings.tsx";
 import { RunInfo } from "../multi-pipeline-graph-view/multi-pipeline-graph/main/MultiPipelineGraphModel.ts";
-import startPollingRunsStatus from "../multi-pipeline-graph-view/multi-pipeline-graph/main/support/startPollingRunsStatus.ts";
 import {
   Result,
   StageInfo,
 } from "../pipeline-graph-view/pipeline-graph/main/PipelineGraphModel.tsx";
 import { expandMatrixStages } from "../run-snippet/components/utils.ts";
 import Sparkline from "./sparkline.tsx";
+import useBuildHistory from "./use-build-history.ts";
 import {
   baseline,
   findStep,
@@ -75,16 +77,77 @@ function readOptions(): Options {
   };
 }
 
-/** Keeps the options in the address, so a focused view can be shared or bookmarked. */
-function writeOptions({ builds, filter, changedOnly, stage }: Options) {
+/** Keeps what's shown in the address, so a focused view can be shared or bookmarked. */
+function setParams(params: Record<string, string | undefined>) {
   const url = new URL(window.location.href);
-  const set = (name: string, value: string | undefined) =>
-    value ? url.searchParams.set(name, value) : url.searchParams.delete(name);
-  set("builds", builds === BUILD_COUNTS[0] ? undefined : String(builds));
-  set("filter", filter || undefined);
-  set("changed", changedOnly ? "true" : undefined);
-  set("stage", stage);
+  for (const [name, value] of Object.entries(params)) {
+    if (value) {
+      url.searchParams.set(name, value);
+    } else {
+      url.searchParams.delete(name);
+    }
+  }
   window.history.replaceState(null, "", url);
+}
+
+function writeOptions({ builds, filter, changedOnly, stage }: Options) {
+  setParams({
+    builds: builds === BUILD_COUNTS[0] ? undefined : String(builds),
+    filter,
+    changed: changedOnly ? "true" : undefined,
+    stage,
+  });
+}
+
+/** Which builds are shown. */
+interface History {
+  search: string;
+  /** The statuses to show, or every status when there are none. */
+  statuses: Result[];
+  /** The build each page back from the latest builds starts at, the page shown last. */
+  starts: string[];
+}
+
+const STATUS_FILTERS = [
+  [Result.running, LocalizedMessageKey.statusInProgress],
+  [Result.success, LocalizedMessageKey.statusSuccess],
+  [Result.unstable, LocalizedMessageKey.statusUnstable],
+  [Result.failure, LocalizedMessageKey.statusFailure],
+  [Result.aborted, LocalizedMessageKey.statusAborted],
+  [Result.not_built, LocalizedMessageKey.statusNotBuilt],
+] as const;
+
+function readHistory(): History {
+  const params = new URLSearchParams(window.location.search);
+  const statuses = params.get("status")?.split(",") ?? [];
+  const start = params.get("start") ?? "";
+  return {
+    search: params.get("search") ?? "",
+    statuses: STATUS_FILTERS.map(([status]) => status).filter((status) =>
+      statuses.includes(status),
+    ),
+    starts: /^[1-9]\d{0,8}$/.test(start) ? [start] : [],
+  };
+}
+
+function writeHistory({ search, statuses, starts }: History) {
+  setParams({
+    search,
+    status: statuses.join(","),
+    start: starts[starts.length - 1],
+  });
+}
+
+// Long enough to not search for every letter typed
+const SEARCH_DELAY_MILLIS = 150;
+
+function useDelayed(value: string, millis: number): string {
+  const [delayed, setDelayed] = useState(value);
+  useEffect(() => {
+    const timeout = setTimeout(() => setDelayed(value), millis);
+    return () => clearTimeout(timeout);
+  }, [value, millis]);
+  return delayed;
 }
 
 /**
@@ -93,49 +156,24 @@ function writeOptions({ builds, filter, changedOnly, stage }: Options) {
  */
 export default function StageDurations({ jobPath }: { jobPath: string }) {
   const [options, setOptions] = useState<Options>(readOptions);
-  const [runs, setRuns] = useState<RunInfo[]>([]);
+  const [history, setHistory] = useState<History>(readHistory);
   const [stagesByRun, setStagesByRun] = useState<Record<string, StageInfo[]>>(
     {},
   );
-
   const messages = useMessages();
-  const statusLabel = useStatusLabel();
-  const [number, setNumber] = useState("");
-  const [status, setStatus] = useState("");
-  const [starts, setStarts] = useState<string[]>([]);
-  const [next, setNext] = useState<string>();
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
 
-  useEffect(() => {
-    const query: Record<string, string> = {};
-    if (number) query.number = number;
-    if (status) query.status = status;
-    const start = starts[starts.length - 1];
-    if (start) query.start = start;
-    setLoading(true);
-    setRuns([]);
-    setNext(undefined);
-    setError(false);
-    return startPollingRunsStatus(
-      jobPath,
-      (data, continuation) => {
-        setLoading(false);
-        setError(false);
-        setRuns(data);
-        // The extra baseline builds overlap the next page. If filtering hit
-        // the scan cap, continue from the first unexamined build instead.
-        setNext(data[options.builds]?.id ?? continuation);
-      },
-      () => {
-        setLoading(false);
-        setError(true);
-      },
-      10_000,
-      options.builds + HISTORY_BUILDS,
-      query,
-    );
-  }, [jobPath, options.builds, starts, number, status]);
+  const { search, statuses, starts } = history;
+  const {
+    runs = NO_RUNS,
+    loading,
+    failed,
+  } = useBuildHistory(
+    jobPath,
+    options.builds + HISTORY_BUILDS,
+    useDelayed(search, SEARCH_DELAY_MILLIS),
+    statuses.join(","),
+    starts[starts.length - 1],
+  );
 
   // Builds' stages arrive one request at a time, so they're gathered up and passed on together
   const pending = useRef<Record<string, StageInfo[]>>({});
@@ -165,88 +203,59 @@ export default function StageDurations({ jobPath }: { jobPath: string }) {
   );
 
   useEffect(() => writeOptions(options), [options]);
+  useEffect(() => writeHistory(history), [history]);
 
   const onOptions = useCallback((changed: Partial<Options>) => {
-    if (changed.builds !== undefined) setStarts([]);
+    if (changed.builds !== undefined) {
+      setHistory((previous) => ({ ...previous, starts: [] }));
+    }
     setOptions((previous) => ({ ...previous, ...changed }));
   }, []);
 
+  const older = runs[options.builds]?.id;
+  // The builds still shown while loading are the last page's, which has been left already
+  const turnTo = (starts: string[]) => {
+    if (!loading) {
+      setHistory({ ...history, starts });
+    }
+  };
+  const pages = (older || starts.length > 0) && (
+    <div className="pgv-stage-durations__pages">
+      <button
+        type="button"
+        className="jenkins-button jenkins-button--tertiary"
+        disabled={!older}
+        onClick={() => older && turnTo([...starts, older])}
+      >
+        {messages.format(LocalizedMessageKey.stageDurationsOlderBuilds)}
+      </button>
+      <button
+        type="button"
+        className="jenkins-button jenkins-button--tertiary"
+        disabled={starts.length === 0}
+        onClick={() => turnTo(starts.slice(0, -1))}
+      >
+        {messages.format(LocalizedMessageKey.stageDurationsNewerBuilds)}
+      </button>
+    </div>
+  );
+
   return (
     <>
-      <div className="pgv-stage-durations__toolbar">
-        <form
-          className="pgv-stage-durations__toolbar"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const value = new FormData(event.currentTarget).get("number");
-            setNumber(String(value ?? "").replace(/^#/, ""));
-            setStarts([]);
-          }}
-        >
-          <input
-            name="number"
-            className="jenkins-input pgv-stage-durations__filter"
-            placeholder={messages.format(LocalizedMessageKey.historyNumber)}
-            aria-label={messages.format(LocalizedMessageKey.historyNumber)}
-            pattern="#?[1-9][0-9]*"
-            maxLength={11}
-            onChange={(event) => {
-              if (!event.target.value && number) {
-                setNumber("");
-                setStarts([]);
-              }
-            }}
-          />
-          <button type="submit" className="jenkins-button">
-            {messages.format(LocalizedMessageKey.historySearch)}
-          </button>
-        </form>
-        <div className="jenkins-select">
-          <select
-            className="jenkins-select__input"
-            aria-label={messages.format(LocalizedMessageKey.historyStatus)}
-            value={status}
-            onChange={(event) => {
-              setStatus(event.target.value);
-              setStarts([]);
-            }}
-          >
-            <option value="">
-              {messages.format(LocalizedMessageKey.historyStatus)}
-            </option>
-            <option value={Result.success}>
-              {messages.format(LocalizedMessageKey.historySuccess)}
-            </option>
-            {[
-              Result.failure,
-              Result.unstable,
-              Result.aborted,
-              Result.running,
-              Result.not_built,
-            ].map((result) => (
-              <option key={result} value={result}>
-                {statusLabel(result)}
-              </option>
-            ))}
-          </select>
+      <Controls>
+        <BuildSearch
+          search={search}
+          statuses={statuses}
+          loading={loading}
+          onChange={(changed) =>
+            setHistory({ ...history, ...changed, starts: [] })
+          }
+        />
+      </Controls>
+      {failed && (
+        <div className="jenkins-alert jenkins-alert-danger" role="alert">
+          {messages.format(LocalizedMessageKey.stageDurationsLoadFailed)}
         </div>
-        <button
-          className="jenkins-button"
-          disabled={!starts.length}
-          onClick={() => setStarts(starts.slice(0, -1))}
-        >
-          {messages.format(LocalizedMessageKey.historyNewer)}
-        </button>
-        <button
-          className="jenkins-button"
-          disabled={!next || error}
-          onClick={() => next && setStarts([...starts, next])}
-        >
-          {messages.format(LocalizedMessageKey.historyOlder)}
-        </button>
-      </div>
-      {error && (
-        <p role="alert">{messages.format(LocalizedMessageKey.historyError)}</p>
       )}
       {runs.map((run) => (
         <RunStages
@@ -256,24 +265,80 @@ export default function StageDurations({ jobPath }: { jobPath: string }) {
           onStages={onStages}
         />
       ))}
-      {loading ? (
-        <span className="jenkins-spinner" role="status" />
-      ) : !runs.length ? (
-        !error && (
-          <p role="status">
-            {messages.format(LocalizedMessageKey.historyEmpty)}
-          </p>
-        )
-      ) : (
+      {runs.length > 0 ? (
         <StageDurationsView
           runs={runs}
           stagesByRun={stagesByRun}
           jobPath={jobPath}
           options={options}
           onOptions={onOptions}
+          loading={loading}
+          latest={!search && statuses.length === 0 && starts.length === 0}
+          pages={pages}
         />
+      ) : loading ? (
+        <span className="jenkins-spinner" />
+      ) : (
+        !failed && (
+          <div className="pgv-stage-durations">
+            <div className="jenkins-notice" role="status">
+              {messages.format(LocalizedMessageKey.stageDurationsNoBuildsMatch)}
+            </div>
+            {pages}
+          </div>
+        )
       )}
     </>
+  );
+}
+
+const NO_RUNS: RunInfo[] = [];
+
+/** Puts its content beside the page's title, or in place where there's no title. */
+function Controls({ children }: { children: ReactNode }) {
+  const controls = document.getElementById("stage-durations-controls");
+  return controls ? createPortal(children, controls) : children;
+}
+
+/** Searches and filters the builds like the job page does. */
+function BuildSearch({
+  search,
+  statuses,
+  loading,
+  onChange,
+}: {
+  search: string;
+  statuses: Result[];
+  loading: boolean;
+  onChange: (changed: Partial<History>) => void;
+}) {
+  const messages = useMessages();
+  return (
+    <SearchBar
+      label={messages.format(LocalizedMessageKey.stageDurationsSearchBuilds)}
+      value={search}
+      onChange={(search) => onChange({ search })}
+      loading={loading}
+    >
+      <div className="jenkins-search__charms">
+        <FilterDropdown
+          items={STATUS_FILTERS.map(([status, key]) => ({
+            status,
+            text: messages.format(key),
+            selected: statuses.includes(status),
+          }))}
+          filtering={statuses.length > 0}
+          onToggle={(status) =>
+            onChange({
+              statuses: statuses.includes(status)
+                ? statuses.filter((other) => other !== status)
+                : [...statuses, status],
+            })
+          }
+          onReset={() => onChange({ statuses: [] })}
+        />
+      </div>
+    </SearchBar>
   );
 }
 
@@ -349,12 +414,21 @@ export function StageDurationsView({
   jobPath,
   options = readOptions(),
   onOptions = () => {},
+  loading = false,
+  latest = true,
+  pages,
 }: {
   runs: RunInfo[];
   stagesByRun: Record<string, StageInfo[]>;
   jobPath: string;
   options?: Options;
   onOptions?: (changed: Partial<Options>) => void;
+  /** Whether the builds are about to be replaced by others. */
+  loading?: boolean;
+  /** Whether the builds are the job's latest, with none left out. */
+  latest?: boolean;
+  /** Moves between pages of builds. */
+  pages?: ReactNode;
 }) {
   const messages = useMessages();
   const [hovered, setHovered] = useState<number>();
@@ -409,7 +483,6 @@ export function StageDurationsView({
   }, [history, builds, offset]);
 
   const loaded = history.every((build) => build.stages);
-  const hasRuns = runs.length > 0;
 
   // Fits the table into the window below it, so its header row stays in view as it scrolls. The
   // controls and changes above it come and go, so it's measured again after every render and
@@ -438,7 +511,7 @@ export function StageDurationsView({
       window.removeEventListener("resize", fit);
       observer?.disconnect();
     };
-  }, [fit, hasRuns]);
+  }, [fit]);
 
   // Opens on the newest builds, which are on the right, along with the median and trend when
   // there's room for them beside a few builds
@@ -459,14 +532,6 @@ export function StageDurationsView({
         ? element.scrollWidth
         : newestRight - element.clientWidth;
   }, [loaded, builds.length]);
-
-  if (runs.length === 0) {
-    return (
-      <p className="jenkins-!-text-color-secondary">
-        {messages.format(LocalizedMessageKey.noBuilds)}
-      </p>
-    );
-  }
 
   const filtering = rows.length > FILTER_FROM_STAGES;
   const filter = filtering ? options.filter.trim().toLocaleLowerCase() : "";
@@ -506,24 +571,26 @@ export function StageDurationsView({
       }
     />
   );
-  const controls = document.getElementById("stage-durations-controls");
 
   return (
-    <div className="pgv-stage-durations">
-      {controls ? createPortal(toolbar, controls) : toolbar}
+    <div className="pgv-stage-durations" aria-busy={loading}>
+      <Controls>{toolbar}</Controls>
 
-      <Changes
-        rows={rows}
-        history={history}
-        loaded={loaded}
-        filtering={filtering}
-        changedOnly={options.changedOnly}
-        onChangedOnly={(changedOnly) => onOptions({ changedOnly })}
-        focused={focused}
-        onFocus={(name) =>
-          onOptions({ stage: focused === name ? undefined : name })
-        }
-      />
+      <div className="pgv-stage-durations__heading">
+        <Changes
+          rows={rows}
+          history={history}
+          loaded={loaded}
+          filtering={filtering}
+          changedOnly={options.changedOnly}
+          onChangedOnly={(changedOnly) => onOptions({ changedOnly })}
+          focused={focused}
+          onFocus={(name) =>
+            onOptions({ stage: focused === name ? undefined : name })
+          }
+        />
+        {pages}
+      </div>
 
       <div role="status" className="pgv-stage-durations__visually-hidden">
         {narrowed &&
@@ -651,7 +718,63 @@ export function StageDurationsView({
         </table>
       </div>
 
-      <Legend rows={rows} count={builds.length} />
+      <Legend rows={rows} count={builds.length} latest={latest} />
+    </div>
+  );
+}
+
+function SearchBar({
+  label,
+  value,
+  onChange,
+  loading,
+  children,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  loading?: boolean;
+  children?: ReactNode;
+}) {
+  return (
+    <div
+      className={
+        "jenkins-search pgv-stage-durations__filter" +
+        (loading ? " jenkins-search--loading" : "")
+      }
+    >
+      <div className="jenkins-search__icon">
+        <svg viewBox="0 0 512 512" aria-hidden="true">
+          <path
+            d="M221.09 64a157.09 157.09 0 10157.09 157.09A157.1 157.1 0 00221.09 64z"
+            fill="none"
+            stroke="currentColor"
+            strokeMiterlimit="10"
+            strokeWidth="32"
+          />
+          <path
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeMiterlimit="10"
+            strokeWidth="32"
+            d="M338.29 338.29L448 448"
+          />
+        </svg>
+      </div>
+      <input
+        type="search"
+        className="jenkins-input jenkins-search__input"
+        placeholder={label}
+        aria-label={label}
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="off"
+        spellCheck="false"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      {children}
     </div>
   );
 }
@@ -677,39 +800,11 @@ function Toolbar({
   return (
     <div className="pgv-stage-durations__toolbar">
       {filtering && (
-        <div className="jenkins-search pgv-stage-durations__filter">
-          <div className="jenkins-search__icon">
-            <svg viewBox="0 0 512 512" aria-hidden="true">
-              <path
-                d="M221.09 64a157.09 157.09 0 10157.09 157.09A157.1 157.1 0 00221.09 64z"
-                fill="none"
-                stroke="currentColor"
-                strokeMiterlimit="10"
-                strokeWidth="32"
-              />
-              <path
-                fill="none"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeMiterlimit="10"
-                strokeWidth="32"
-                d="M338.29 338.29L448 448"
-              />
-            </svg>
-          </div>
-          <input
-            type="search"
-            className="jenkins-input jenkins-search__input"
-            placeholder={messages.format(
-              LocalizedMessageKey.stageDurationsFilter,
-            )}
-            aria-label={messages.format(
-              LocalizedMessageKey.stageDurationsFilter,
-            )}
-            value={options.filter}
-            onChange={(event) => onOptions({ filter: event.target.value })}
-          />
-        </div>
+        <SearchBar
+          label={messages.format(LocalizedMessageKey.stageDurationsFilter)}
+          value={options.filter}
+          onChange={(filter) => onOptions({ filter })}
+        />
       )}
       {moreBuilds && (
         <div className="jenkins-select pgv-stage-durations__builds">
@@ -725,7 +820,7 @@ function Toolbar({
           >
             {BUILD_COUNTS.map((count) => (
               <option key={count} value={count}>
-                {messages.format(LocalizedMessageKey.stageDurationsLastBuilds, {
+                {messages.format(LocalizedMessageKey.stageDurationsBuildCount, {
                   0: count,
                 })}
               </option>
@@ -995,7 +1090,15 @@ function changeOf(
 }
 
 /** Says how many builds are shown and how to read the shading that's on the page. */
-function Legend({ rows, count }: { rows: StageRow[]; count: number }) {
+function Legend({
+  rows,
+  count,
+  latest,
+}: {
+  rows: StageRow[];
+  count: number;
+  latest: boolean;
+}) {
   const messages = useMessages();
   const used = new Set(
     rows.flatMap((row) => row.cells.map((cell) => cell.change)),
@@ -1010,9 +1113,12 @@ function Legend({ rows, count }: { rows: StageRow[]; count: number }) {
     <div className="pgv-stage-durations__legend">
       {count > 1 && (
         <span>
-          {messages.format(LocalizedMessageKey.stageDurationsBuilds, {
-            0: count,
-          })}
+          {messages.format(
+            latest
+              ? LocalizedMessageKey.stageDurationsBuilds
+              : LocalizedMessageKey.stageDurationsBuildsShown,
+            { 0: count },
+          )}
         </span>
       )}
       {swatches

@@ -322,18 +322,25 @@ paths:
           schema:
             type: integer
             minimum: 1
-        - name: number
+        - name: search
           in: query
-          description: Return only this build, taking precedence over start
-          schema:
-            type: integer
-            minimum: 1
-        - name: status
-          in: query
-          description: Filter before limiting results. Inspect at most 100 builds per request.
+          description: >-
+            Only return builds the builds list's search would find, by name, number, description,
+            result or parameter value
           schema:
             type: string
-            enum: [success, unstable, failure, aborted, running, not_built]
+        - name: status
+          in: query
+          description: >-
+            Only return builds with one of these statuses, separated by commas. A build that hasn't
+            ended is running, even when it already has a result.
+          style: form
+          explode: false
+          schema:
+            type: array
+            items:
+              type: string
+              enum: [success, unstable, failure, aborted, running, not_built]
         - name: If-None-Match
           in: header
           required: false
@@ -345,7 +352,9 @@ paths:
           description: List of matching pipeline runs
           headers:
             X-Next-Build:
-              description: First unexamined build when the scan limit interrupts a search. Pass as start to continue.
+              description: >-
+                A request examines at most 100 builds. When it stops there before filling the page,
+                this is the next build to examine: pass it as start to continue.
               schema:
                 type: integer
             ETag:
@@ -365,7 +374,7 @@ paths:
         "304":
           description: Not modified (ETag match)
         "400":
-          description: Invalid build number or status
+          description: Invalid start or status
 
 components:
   securitySchemes:

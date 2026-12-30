@@ -1,22 +1,30 @@
 package io.jenkins.plugins.pipelinegraphview.multipipelinegraphview;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 
+import hudson.model.Result;
 import hudson.model.User;
 import hudson.security.ACL;
 import hudson.security.ACLContext;
 import io.jenkins.plugins.pipelinegraphview.utils.PipelineGraphViewCache;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import jenkins.model.experimentalflags.UserExperimentalFlagsProperty;
+import net.sf.json.JSONArray;
 import net.sf.json.JSONObject;
+import org.htmlunit.WebResponse;
 import org.htmlunit.html.HtmlPage;
 import org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition;
 import org.jenkinsci.plugins.workflow.job.WorkflowJob;
+import org.jenkinsci.plugins.workflow.job.WorkflowRun;
+import org.jenkinsci.plugins.workflow.test.steps.SemaphoreStep;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.JenkinsRule;
@@ -116,31 +124,119 @@ class StageDurationsActionTest {
     }
 
     @Test
-    void searchesAndFiltersBeforeLimitingRuns() throws Exception {
+    void filtersRunsByStatusBeforeLimitingThem() throws Exception {
         j.buildAndAssertSuccess(job);
         job.setDefinition(new CpsFlowDefinition("error 'sample'", true));
-        j.assertBuildStatus(hudson.model.Result.FAILURE, job.scheduleBuild2(0));
+        j.buildAndAssertStatus(Result.FAILURE, job);
+        job.setDefinition(new CpsFlowDefinition("unstable 'sample'", true));
+        j.buildAndAssertStatus(Result.UNSTABLE, job);
+
         try (JenkinsRule.WebClient wc = j.createWebClient()) {
-            String path = "job/example/multi-pipeline-graph/runs?";
-            assertThat(ids(wc, path + "limit=1&status=success"), is(java.util.List.of("1")));
-            assertThat(ids(wc, path + "start=1"), is(java.util.List.of("1")));
-            assertThat(ids(wc, path + "number=2&status=failure"), is(java.util.List.of("2")));
-            assertThat(ids(wc, path + "number=2&status=success"), empty());
-            assertThat(ids(wc, path + "number=3"), empty());
-            wc.assertFails(path + "start=-1", 400);
-            wc.assertFails(path + "status=invalid", 400);
+            assertThat(ids(wc, "limit=1&status=success"), contains("1"));
+            assertThat(ids(wc, "status=success,failure"), contains("2", "1"));
+            assertThat(ids(wc, "status="), contains("3", "2", "1"));
+            assertThat(ids(wc, "status=running"), empty());
+            wc.assertFails(RUNS + "status=success,invalid", 400);
+            wc.assertFails(RUNS + "status=skipped", 400);
         }
     }
 
-    private static java.util.List<String> ids(JenkinsRule.WebClient wc, String path) throws Exception {
-        var data = JSONObject.fromObject(
-                        wc.goTo(path, "application/json").getWebResponse().getContentAsString())
-                .getJSONArray("data");
-        var result = new java.util.ArrayList<String>();
-        for (int i = 0; i < data.size(); i++) {
-            result.add(data.getJSONObject(i).getString("id"));
+    @Test
+    void aBuildThatIsAlreadyUnstableIsInProgressUntilItEnds() throws Exception {
+        job.setDefinition(new CpsFlowDefinition("unstable 'sample'\nsemaphore 'wait'", true));
+        WorkflowRun run = job.scheduleBuild2(0).waitForStart();
+        SemaphoreStep.waitForStart("wait/1", run);
+
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            assertThat(ids(wc, "status=running"), contains("1"));
+            assertThat(ids(wc, "status=unstable"), empty());
+
+            SemaphoreStep.success("wait/1", null);
+            j.waitForCompletion(run);
+            assertThat(ids(wc, "status=running"), empty());
+            assertThat(ids(wc, "status=unstable"), contains("1"));
         }
-        return result;
+    }
+
+    @Test
+    void searchesRunsLikeTheBuildsList() throws Exception {
+        for (int i = 0; i < 12; i++) {
+            j.buildAndAssertSuccess(job);
+        }
+        job.getBuildByNumber(3).setDescription("Release candidate");
+        job.getBuildByNumber(5).setDisplayName("v1.0");
+
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            assertThat(ids(wc, "search=%232"), contains("2"));
+            assertThat(ids(wc, "search=5"), contains("5"));
+            assertThat(ids(wc, "search=%231"), contains("12", "11", "10", "1"));
+            assertThat(ids(wc, "search=candidate"), contains("3"));
+            assertThat(ids(wc, "search=v1.0&status=success"), contains("5"));
+            assertThat(ids(wc, "search=v1.0&status=failure"), empty());
+        }
+    }
+
+    @Test
+    void startsFromTheNearestOlderBuild() throws Exception {
+        for (int i = 0; i < 4; i++) {
+            j.buildAndAssertSuccess(job);
+        }
+        job.getBuildByNumber(3).delete();
+
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            assertThat(ids(wc, "start=3"), contains("2", "1"));
+            wc.assertFails(RUNS + "start=-1", 400);
+            wc.assertFails(RUNS + "start=9999999999", 400);
+        }
+    }
+
+    @Test
+    void saysWhereToContinueWhenFewBuildsMatch() throws Exception {
+        job.setDefinition(new CpsFlowDefinition("if (env.BUILD_NUMBER == '1') { error 'sample' }", true));
+        j.buildAndAssertStatus(Result.FAILURE, job);
+        for (int i = 0; i < 4; i++) {
+            j.buildAndAssertSuccess(job);
+        }
+
+        int maxScanned = MultiPipelineGraphViewAction.maxScanned;
+        MultiPipelineGraphViewAction.maxScanned = 3;
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            WebResponse first = runs(wc, "status=failure");
+            assertThat(ids(first), empty());
+            assertThat(first.getResponseHeaderValue("X-Next-Build"), is("2"));
+            assertThat(first.getResponseHeaderValue("ETag"), nullValue());
+
+            WebResponse rest = runs(wc, "status=failure&start=2");
+            assertThat(ids(rest), contains("1"));
+            assertThat(rest.getResponseHeaderValue("X-Next-Build"), nullValue());
+            assertThat(rest.getResponseHeaderValue("ETag"), notNullValue());
+
+            assertThat(
+                    "a full page needs no continuing",
+                    runs(wc, "limit=3").getResponseHeaderValue("X-Next-Build"),
+                    nullValue());
+        } finally {
+            MultiPipelineGraphViewAction.maxScanned = maxScanned;
+        }
+    }
+
+    private static final String RUNS = "job/example/multi-pipeline-graph/runs?";
+
+    private static WebResponse runs(JenkinsRule.WebClient wc, String query) throws Exception {
+        return wc.goTo(RUNS + query, "application/json").getWebResponse();
+    }
+
+    private static List<String> ids(JenkinsRule.WebClient wc, String query) throws Exception {
+        return ids(runs(wc, query));
+    }
+
+    private static List<String> ids(WebResponse response) {
+        JSONArray data = JSONObject.fromObject(response.getContentAsString()).getJSONArray("data");
+        List<String> ids = new ArrayList<>();
+        for (int i = 0; i < data.size(); i++) {
+            ids.add(data.getJSONObject(i).getString("id"));
+        }
+        return ids;
     }
 
     @Test

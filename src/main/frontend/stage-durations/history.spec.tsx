@@ -209,9 +209,36 @@ describe("moving through history", () => {
       "19,12",
     );
     fireEvent.click(button("Remove build #12"));
+    expect(screen.queryByRole("button", { name: "Reset" })).toBeNull();
     fireEvent.click(button("Remove build #19"));
     await passTime(0);
     expect(shown()).toEqual(names(range(40, 31)));
+  });
+
+  it("orders chips like the build columns without changing the bookmarked selection", async () => {
+    await open("?compare=23,9,25,22");
+    const chips = screen.getAllByRole("button", { name: /^Remove build/ });
+    expect(shown()).toEqual(["#9", "#22", "#23", "#25"]);
+    expect(chips.map((chip) => chip.textContent)).toEqual(
+      shown().map((name) => `${name} ×`),
+    );
+    expect(new URLSearchParams(window.location.search).get("compare")).toBe(
+      "23,9,25,22",
+    );
+  });
+
+  it("resets multiple builds to the previous page, size and status filter", async () => {
+    builds[5].result = "failure"; // #35
+    await open("?builds=25&start=35&status=success&compare=19,12");
+    expect(shown()).toEqual(["#12", "#19"]);
+    fireEvent.click(button("Reset"));
+    await passTime(0);
+
+    expect(screen.queryByRole("button", { name: "Reset" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Remove build/ })).toBeNull();
+    expect(screen.getByLabelText("Builds to show")).toHaveValue("25");
+    expect(shown()).toEqual(names(range(34, 10)));
+    expect(window.location.search).toBe("?builds=25&start=35&status=success");
   });
 
   it("goes back from the oldest build shown and forward again", async () => {
@@ -331,8 +358,11 @@ describe("filtering builds", () => {
       );
       expect(controls.querySelector(".pgv-build-picker")).toBeNull();
       expect(
-        document.querySelectorAll(".pgv-build-picker button"),
+        screen.getAllByRole("button", { name: /^Remove build/ }),
       ).toHaveLength(25);
+      expect(
+        document.querySelector(".pgv-build-picker")?.lastElementChild,
+      ).toBe(button("Reset"));
       expect(screen.queryByRole("button", { name: "Filter" })).toBeNull();
     } finally {
       controls.remove();

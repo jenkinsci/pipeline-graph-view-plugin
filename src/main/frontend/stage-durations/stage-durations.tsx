@@ -394,6 +394,7 @@ function BuildPicker({
     .filter((run) => !selected.includes(run.id))
     .slice(0, 8);
   const ready = !loading && query === term && !failed;
+  const chips = [...selected].sort((a, b) => Number(a) - Number(b));
   const full = selected.length >= MAX_RUNS;
   const expanded = open && !full && ready && choices.length > 0;
   const pick = (id: string) => {
@@ -495,7 +496,7 @@ function BuildPicker({
       </Controls>
       {selected.length > 0 && (
         <div className="pgv-build-picker">
-          {selected.map((id) => (
+          {chips.map((id) => (
             <button
               key={id}
               type="button"
@@ -516,6 +517,15 @@ function BuildPicker({
                 0: MAX_RUNS,
               })}
             </span>
+          )}
+          {selected.length > 1 && (
+            <button
+              type="button"
+              className="jenkins-button jenkins-button--tertiary"
+              onClick={() => onSelect([])}
+            >
+              {messages.format(LocalizedMessageKey.filterReset)}
+            </button>
           )}
         </div>
       )}

@@ -343,7 +343,10 @@ describe("filtering builds", () => {
     await open("?compare=" + range(50, 1).join(","));
     const field = screen.getByRole("combobox", { name: "Search builds" });
     expect(field).toBeDisabled();
-    expect(screen.getByRole("status")).toHaveTextContent("50 builds selected");
+    expect(screen.getByText("50 builds selected")).toHaveAttribute(
+      "role",
+      "status",
+    );
     fireEvent.click(button("Remove build #50"));
     expect(field).toBeEnabled();
   });
@@ -382,7 +385,10 @@ describe("filtering builds", () => {
     await passTime(200);
     expect(shown()).toEqual(names(range(40, 31)));
 
-    expect(screen.getByRole("status")).toHaveTextContent("No builds match");
+    expect(screen.getByText("No builds match")).toHaveAttribute(
+      "role",
+      "status",
+    );
   });
 
   it("ignores builds found for an earlier search", async () => {

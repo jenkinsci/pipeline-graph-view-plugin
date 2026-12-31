@@ -124,6 +124,73 @@ describe("moving through history", () => {
     expect(shown()).toEqual(["#1"]);
   });
 
+  it("waits for the exact build before accepting a substring match", async () => {
+    builds = [119, 19, 1].map((id) => ({ id, result: "success" }));
+    await open("?compare=19");
+    const field = screen.getByRole("combobox", { name: "Find a build" });
+    let finish!: () => void;
+    vi.mocked(fetch).mockImplementation((url) => {
+      const params = new URL(String(url), "http://localhost").searchParams;
+      if (params.get("compare") !== "1" || params.get("limit") !== "1") {
+        return answer(String(url));
+      }
+      return new Promise((resolve) => {
+        finish = () => resolve(respond(String(url)));
+      });
+    });
+
+    fireEvent.change(field, { target: { value: "#1" } });
+    await passTime(200);
+    expect(requests).toContain("limit=50&search=%231");
+    fireEvent.keyDown(field, { key: "Enter" });
+    await passTime(0);
+    expect(shown()).toEqual(["#19"]);
+    expect(window.location.search).toBe("?compare=19");
+
+    fireEvent.keyDown(field, { key: "ArrowDown" });
+    finish();
+    await passTime(0);
+    expect(screen.getAllByRole("option")[0]).toHaveTextContent(/^#1$/);
+    fireEvent.keyDown(field, { key: "Enter" });
+    await passTime(0);
+    expect(shown()).toEqual(["#1", "#19"]);
+  });
+
+  it("does not treat a failed exact lookup as a missing build", async () => {
+    await open();
+    fireEvent.click(button("Compare builds"));
+    const field = screen.getByRole("combobox", { name: "Find a build" });
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      vi.mocked(fetch).mockImplementation(async (url) => {
+        const params = new URL(String(url), "http://localhost").searchParams;
+        return params.get("compare") === "1"
+          ? new Response("", { status: 503 })
+          : answer(String(url));
+      });
+      fireEvent.change(field, { target: { value: "#1" } });
+      await passTime(200);
+      fireEvent.keyDown(field, { key: "Enter" });
+      await passTime(0);
+      expect(shown()).toEqual(names(range(40, 31)));
+      expect(screen.getByText("Could not load the builds")).toBeInTheDocument();
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it("allows substring matches when the exact build is missing", async () => {
+    builds = [{ id: 119, result: "success" }];
+    await open();
+    fireEvent.click(button("Compare builds"));
+    const field = screen.getByRole("combobox", { name: "Find a build" });
+    fireEvent.change(field, { target: { value: "#1" } });
+    await passTime(200);
+    fireEvent.keyDown(field, { key: "Enter" });
+    await passTime(0);
+    expect(button("Remove build #119")).toBeInTheDocument();
+  });
+
   it("only compares confirmed suggestions and restores browsing on exit", async () => {
     await open();
     fireEvent.click(button("Compare builds"));

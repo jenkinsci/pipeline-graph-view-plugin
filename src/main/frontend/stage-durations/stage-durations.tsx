@@ -397,9 +397,11 @@ function BuildPicker({
   );
   const {
     runs = [],
-    loading,
-    failed,
+    loading: searchLoading,
+    failed: searchFailed,
   } = useBuildHistory(jobPath, 50, term, "", undefined, "", open);
+  const loading = searchLoading || (!!number && exactBuild.loading);
+  const failed = searchFailed || (!!number && exactBuild.failed);
   const match = exactBuild.runs?.find((run) => run.id === number);
   const candidates = match
     ? [match, ...runs.filter((run) => run.id !== number)]
@@ -477,6 +479,7 @@ function BuildPicker({
               }
               if (
                 (event.key === "ArrowDown" || event.key === "ArrowUp") &&
+                ready &&
                 choices.length
               ) {
                 event.preventDefault();

@@ -1221,6 +1221,82 @@ it("opens the early console from the URL", async () => {
   unmount();
 });
 
+describe("when the page scrolls to the tailed step", () => {
+  const originalScrollY = Object.getOwnPropertyDescriptor(window, "scrollY")!;
+
+  afterEach(() => {
+    Object.defineProperty(window, "scrollY", originalScrollY);
+    vi.unstubAllGlobals();
+  });
+
+  function scrollPageTo(scrollY: number) {
+    Object.defineProperty(window, "scrollY", {
+      configurable: true,
+      value: scrollY,
+    });
+    act(() => {
+      window.dispatchEvent(new Event("scroll"));
+    });
+  }
+
+  async function renderScrolledToTail() {
+    const hook = renderHook(() =>
+      useStepsPoller({ currentRunPath: "/run/1", currentRunStartTime: 1337 }),
+    );
+    await waitFor(() =>
+      expect(hook.result.current.expandedSteps).toContain("step-2"),
+    );
+    // Let the stage-switch scroll guard expire.
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    const element = document.createElement("div");
+    element.scrollIntoView = vi.fn();
+    hook.result.current.scrollToTail("step-2", element);
+    expect(element.scrollIntoView).toHaveBeenCalled();
+    scrollPageTo(179.03);
+    expect(hook.result.current.tailLogs).toBe(true);
+    return hook;
+  }
+
+  it("keeps tailing when the browser then corrects the position", async () => {
+    const { result, unmount } = await renderScrolledToTail();
+
+    scrollPageTo(179);
+    scrollPageTo(178.1);
+
+    expect(result.current.tailLogs).toBe(true);
+    unmount();
+  });
+
+  it("keeps tailing when the browser corrects the position while zoomed out", async () => {
+    vi.stubGlobal("devicePixelRatio", 0.67);
+    const { result, unmount } = await renderScrolledToTail();
+
+    scrollPageTo(177.53);
+
+    expect(result.current.tailLogs).toBe(true);
+    unmount();
+  });
+
+  it("stops tailing when the user then scrolls", async () => {
+    const { result, unmount } = await renderScrolledToTail();
+
+    scrollPageTo(139);
+
+    expect(result.current.tailLogs).toBe(false);
+    unmount();
+  });
+
+  it("stops tailing when the user then scrolls slowly", async () => {
+    const { result, unmount } = await renderScrolledToTail();
+
+    scrollPageTo(178.5);
+    scrollPageTo(177.5);
+
+    expect(result.current.tailLogs).toBe(false);
+    unmount();
+  });
+});
+
 describe("when tailing is resumed in a stage", () => {
   type MockStage = {
     id: string;

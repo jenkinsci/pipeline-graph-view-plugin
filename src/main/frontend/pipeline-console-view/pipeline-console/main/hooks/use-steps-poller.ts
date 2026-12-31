@@ -182,6 +182,12 @@ function getDefaultSelectedStep(
   );
 }
 
+// Firefox can follow up a programmatic scroll with another one of a single screen pixel,
+// which is more than 1px when zoomed out. The 0.1 allows for rounding.
+function maxScrollCorrection() {
+  return Math.max(1, 1 / window.devicePixelRatio) + 0.1;
+}
+
 function isFailedStep(step: StepInfo) {
   switch (step.state.toLowerCase() as Result) {
     case Result.unstable:
@@ -325,11 +331,20 @@ export function useStepsPoller({
   useEffect(() => {
     if (!tailLogs) return;
     programmaticScroll.current = false;
+    // Where the last scroll that wasn't the user's left the page.
+    let settledScrollY: number | undefined;
     const handleScroll = () => {
       if (programmaticScroll.current) {
         programmaticScroll.current = false;
+        settledScrollY = window.scrollY;
       } else if (switchingStage.current) {
         switchingStage.current = false;
+        settledScrollY = window.scrollY;
+      } else if (
+        settledScrollY !== undefined &&
+        Math.abs(window.scrollY - settledScrollY) <= maxScrollCorrection()
+      ) {
+        // The browser corrected the position. A user's scroll soon gets further away than that.
       } else {
         // The user has scrolled.
         stopTailingLogs();

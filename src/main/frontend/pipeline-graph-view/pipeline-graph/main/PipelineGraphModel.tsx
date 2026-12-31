@@ -171,6 +171,16 @@ export interface NodeLabelInfo {
   node: NodeInfo;
 }
 
+/**
+ * Horizontal extent of the stages nested in an expanded stage, used to draw a bracket from the stage's label over them.
+ */
+export interface StageGroupInfo {
+  key: string;
+  startX: number; // Center of the left-most nested node
+  endX: number; // Center of the right-most nested node
+  y: number; // Same as the y of the stage's big label
+}
+
 export type LayoutInfo = typeof defaultLayout;
 
 /**
@@ -184,6 +194,7 @@ export interface PositionedGraph {
   timings: Array<NodeLabelInfo>;
   smallLabels: Array<NodeLabelInfo>;
   branchLabels: Array<NodeLabelInfo>;
+  stageGroups: Array<StageGroupInfo>;
   measuredWidth: number;
   measuredHeight: number;
 }

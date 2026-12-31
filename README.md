@@ -41,6 +41,8 @@ Open _Stage history_ from the Pipeline job's overflow menu (⋯) to compare stag
 
 Search and filter the builds the same way as on the job page, by name, number, description, parameter value or status, and use the arrows below the table to move to older and newer builds. Stages are compared with the earlier builds that match, so filtering by _Success_ leaves failed builds out of the comparison.
 
+Search by build number or name and pick a suggestion to compare builds. Each selection appears below the header. Up to 50 selected builds share one table regardless of page size. Bookmark the comparison or remove the last selection to return to the previous page and status filter.
+
 ![Stage durations](./docs/images/stage-durations.png)
 
 ## Screenshots

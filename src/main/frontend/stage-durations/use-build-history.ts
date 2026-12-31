@@ -27,6 +27,8 @@ export default function useBuildHistory(
   search: string,
   status: string,
   start: string | undefined,
+  compare = "",
+  enabled = true,
 ): BuildHistory {
   const [history, setHistory] = useState<BuildHistory>({
     loading: true,
@@ -34,13 +36,15 @@ export default function useBuildHistory(
   });
 
   useEffect(() => {
+    if (!enabled) return;
     const controller = new AbortController();
     let timeout: ReturnType<typeof setTimeout> | undefined;
     let loaded: RunInfo[] | undefined;
 
     async function fetchRuns(from: string | undefined) {
       const params = new URLSearchParams({ limit: String(limit) });
-      if (search) params.set("search", search);
+      if (compare) params.set("compare", compare);
+      else if (search) params.set("search", search);
       if (status) params.set("status", status);
       if (from) params.set("start", from);
       const res = await fetch(
@@ -114,7 +118,7 @@ export default function useBuildHistory(
       controller.abort();
       clearTimeout(timeout);
     };
-  }, [jobPath, limit, search, status, start]);
+  }, [jobPath, limit, search, status, start, compare, enabled]);
 
   return history;
 }

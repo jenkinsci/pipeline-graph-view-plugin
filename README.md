@@ -41,7 +41,7 @@ To compare how long each stage took across recent builds, and see when one got s
 
 Search and filter the builds the same way as on the job page, by name, number, description, parameter value or status, and use the arrows below the table to move to older and newer builds. Stages are compared with the earlier builds that match, so filtering by _Success_ leaves failed builds out of the comparison.
 
-Choose _Compare builds_, search by number or name and select a suggestion to add a build. Remove a build with its × button. Up to 50 selected builds appear together regardless of page size. Bookmark the comparison or choose _Exit comparison_ to resume browsing.
+Search by build number or name and pick a suggestion to compare builds. Each selection appears below the header. Up to 50 selected builds share one table regardless of page size. Bookmark the comparison or remove the last selection to return to the previous page and status filter.
 
 ![Stage durations](./docs/images/stage-durations.png)
 

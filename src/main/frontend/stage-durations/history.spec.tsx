@@ -115,8 +115,7 @@ describe("moving through history", () => {
 
   it("puts the exact build before more recent substring matches", async () => {
     await open();
-    fireEvent.click(button("Compare builds"));
-    const field = screen.getByRole("combobox", { name: "Find a build" });
+    const field = screen.getByRole("combobox", { name: "Search builds" });
     fireEvent.change(field, { target: { value: "#1" } });
     await passTime(200);
     fireEvent.keyDown(field, { key: "Enter" });
@@ -127,7 +126,7 @@ describe("moving through history", () => {
   it("waits for the exact build before accepting a substring match", async () => {
     builds = [119, 19, 1].map((id) => ({ id, result: "success" }));
     await open("?compare=19");
-    const field = screen.getByRole("combobox", { name: "Find a build" });
+    const field = screen.getByRole("combobox", { name: "Search builds" });
     let finish!: () => void;
     vi.mocked(fetch).mockImplementation((url) => {
       const params = new URL(String(url), "http://localhost").searchParams;
@@ -158,8 +157,7 @@ describe("moving through history", () => {
 
   it("does not treat a failed exact lookup as a missing build", async () => {
     await open();
-    fireEvent.click(button("Compare builds"));
-    const field = screen.getByRole("combobox", { name: "Find a build" });
+    const field = screen.getByRole("combobox", { name: "Search builds" });
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       vi.mocked(fetch).mockImplementation(async (url) => {
@@ -182,8 +180,7 @@ describe("moving through history", () => {
   it("allows substring matches when the exact build is missing", async () => {
     builds = [{ id: 119, result: "success" }];
     await open();
-    fireEvent.click(button("Compare builds"));
-    const field = screen.getByRole("combobox", { name: "Find a build" });
+    const field = screen.getByRole("combobox", { name: "Search builds" });
     fireEvent.change(field, { target: { value: "#1" } });
     await passTime(200);
     fireEvent.keyDown(field, { key: "Enter" });
@@ -191,10 +188,9 @@ describe("moving through history", () => {
     expect(button("Remove build #119")).toBeInTheDocument();
   });
 
-  it("only compares confirmed suggestions and restores browsing on exit", async () => {
+  it("only compares confirmed suggestions and restores browsing when the last chip is removed", async () => {
     await open();
-    fireEvent.click(button("Compare builds"));
-    const field = screen.getByRole("combobox", { name: "Find a build" });
+    const field = screen.getByRole("combobox", { name: "Search builds" });
     fireEvent.change(field, { target: { value: "#19" } });
     await passTime(200);
     expect(shown()).toEqual(names(range(40, 31)));
@@ -212,7 +208,8 @@ describe("moving through history", () => {
     expect(new URLSearchParams(window.location.search).get("compare")).toBe(
       "19,12",
     );
-    fireEvent.click(button("Exit comparison"));
+    fireEvent.click(button("Remove build #12"));
+    fireEvent.click(button("Remove build #19"));
     await passTime(0);
     expect(shown()).toEqual(names(range(40, 31)));
   });
@@ -304,16 +301,51 @@ describe("filtering builds", () => {
 
   it("searches once typing pauses", async () => {
     await open("?start=20");
-    const search = screen.getByRole("searchbox", { name: /Search builds/ });
+    const search = screen.getByRole("combobox", { name: "Search builds" });
     fireEvent.change(search, { target: { value: "#1" } });
     fireEvent.change(search, { target: { value: "#12" } });
     await passTime(200);
 
-    expect(shown()).toEqual(["#12"]);
+    expect(shown()).toEqual(names(range(20, 11)));
     expect(requests.filter((query) => query.includes("search="))).toEqual([
-      "limit=20&search=%2312",
+      "limit=50&search=%2312",
     ]);
-    expect(window.location.search).toBe("?search=%2312");
+    expect(window.location.search).toBe("?start=20");
+    fireEvent.keyDown(search, { key: "Enter" });
+    await passTime(0);
+    expect(shown()).toEqual(["#12"]);
+    fireEvent.click(button("Remove build #12"));
+    await passTime(0);
+    expect(shown()).toEqual(names(range(20, 11)));
+  });
+
+  it("keeps the picker in the header and all 25 chips outside it", async () => {
+    const controls = document.createElement("div");
+    controls.id = "stage-durations-controls";
+    document.body.appendChild(controls);
+    try {
+      await open("?compare=" + range(25, 1).join(","));
+      expect(shown()).toEqual(names(range(25, 1)));
+      expect(controls).toContainElement(
+        screen.getByRole("combobox", { name: "Search builds" }),
+      );
+      expect(controls.querySelector(".pgv-build-picker")).toBeNull();
+      expect(
+        document.querySelectorAll(".pgv-build-picker button"),
+      ).toHaveLength(25);
+      expect(screen.queryByRole("button", { name: "Filter" })).toBeNull();
+    } finally {
+      controls.remove();
+    }
+  });
+
+  it("keeps the field visible at the selection limit and enables it after removal", async () => {
+    await open("?compare=" + range(50, 1).join(","));
+    const field = screen.getByRole("combobox", { name: "Search builds" });
+    expect(field).toBeDisabled();
+    expect(screen.getByRole("status")).toHaveTextContent("50 builds selected");
+    fireEvent.click(button("Remove build #50"));
+    expect(field).toBeEnabled();
   });
 
   it("opens with the search and filter in the address", async () => {
@@ -321,7 +353,9 @@ describe("filtering builds", () => {
     await open("?search=38&status=failure");
 
     expect(shown()).toEqual(["#38"]);
-    expect(screen.getByRole("searchbox")).toHaveValue("38");
+    expect(screen.getByRole("combobox", { name: "Search builds" })).toHaveValue(
+      "38",
+    );
   });
 
   it("looks through all of the history for builds that match", async () => {
@@ -341,7 +375,12 @@ describe("filtering builds", () => {
   });
 
   it("says when no build matches", async () => {
-    await open("?search=nothing");
+    await open();
+    fireEvent.change(screen.getByRole("combobox", { name: "Search builds" }), {
+      target: { value: "nothing" },
+    });
+    await passTime(200);
+    expect(shown()).toEqual(names(range(40, 31)));
 
     expect(screen.getByRole("status")).toHaveTextContent("No builds match");
   });
@@ -355,7 +394,7 @@ describe("filtering builds", () => {
           finish = () => resolve(respond(url as string));
         }),
     );
-    const search = screen.getByRole("searchbox");
+    const search = screen.getByRole("combobox", { name: "Search builds" });
     fireEvent.change(search, { target: { value: "#38" } });
     await passTime(200);
     fireEvent.change(search, { target: { value: "#12" } });
@@ -363,6 +402,7 @@ describe("filtering builds", () => {
     finish();
     await passTime(0);
 
-    expect(shown()).toEqual(["#12"]);
+    expect(screen.getByRole("option", { name: /#12/ })).toBeInTheDocument();
+    expect(shown()).toEqual(names(range(40, 31)));
   });
 });

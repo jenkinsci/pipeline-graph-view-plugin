@@ -99,10 +99,12 @@ function writeOptions({ builds, filter, changedOnly, stage }: Options) {
   });
 }
 
+// Keep in sync with MultiPipelineGraphViewAction.MAX_RUNS.
+const MAX_RUNS = 50;
+
 /** Which builds are shown. */
 interface History {
   selected: string[];
-  search: string;
   /** The statuses to show, or every status when there are none. */
   statuses: Result[];
   /** The build each page back from the latest builds starts at, the page shown last. */
@@ -129,8 +131,7 @@ function readHistory(): History {
           .split(",")
           .filter((id) => /^[1-9]\d{0,8}$/.test(id)),
       ),
-    ].slice(0, 50),
-    search: params.get("search") ?? "",
+    ].slice(0, MAX_RUNS),
     statuses: STATUS_FILTERS.map(([status]) => status).filter((status) =>
       statuses.includes(status),
     ),
@@ -138,9 +139,9 @@ function readHistory(): History {
   };
 }
 
-function writeHistory({ search, statuses, starts, selected }: History) {
+function writeHistory({ statuses, starts, selected }: History) {
   setParams({
-    search,
+    search: undefined,
     compare: selected.join(","),
     status: statuses.join(","),
     start: starts[starts.length - 1],
@@ -171,18 +172,16 @@ export default function StageDurations({ jobPath }: { jobPath: string }) {
   );
   const messages = useMessages();
 
-  const { search, statuses, starts, selected } = history;
-  const [comparing, setComparing] = useState(selected.length > 0);
+  const { statuses, starts, selected } = history;
   const comparingRuns = selected.length > 0;
-  const delayedSearch = useDelayed(search, SEARCH_DELAY_MILLIS);
   const {
     runs = NO_RUNS,
     loading,
     failed,
   } = useBuildHistory(
     jobPath,
-    comparingRuns ? 50 : options.builds + HISTORY_BUILDS,
-    comparingRuns ? "" : delayedSearch,
+    comparingRuns ? MAX_RUNS : options.builds + HISTORY_BUILDS,
+    "",
     comparingRuns ? "" : statuses.join(","),
     comparingRuns ? undefined : starts[starts.length - 1],
     selected.join(","),
@@ -251,39 +250,20 @@ export default function StageDurations({ jobPath }: { jobPath: string }) {
 
   return (
     <>
-      <Controls>
-        <button
-          type="button"
-          className="jenkins-button"
-          aria-pressed={comparing}
-          onClick={() => {
-            if (comparing) setHistory({ ...history, selected: [] });
-            setComparing(!comparing);
-          }}
-        >
-          {messages.format(
-            comparing
-              ? LocalizedMessageKey.stageDurationsExitCompare
-              : LocalizedMessageKey.stageDurationsCompare,
-          )}
-        </button>
-        {comparing ? (
-          <BuildPicker
-            jobPath={jobPath}
-            selected={selected}
-            onSelect={(ids) => setHistory({ ...history, selected: ids })}
-          />
-        ) : (
-          <BuildSearch
-            search={search}
+      <BuildPicker
+        jobPath={jobPath}
+        selected={selected}
+        onSelect={(ids) => setHistory({ ...history, selected: ids })}
+      >
+        {!comparingRuns && (
+          <BuildFilter
             statuses={statuses}
-            loading={loading}
             onChange={(changed) =>
               setHistory({ ...history, ...changed, starts: [] })
             }
           />
         )}
-      </Controls>
+      </BuildPicker>
       {failed && (
         <div className="jenkins-alert jenkins-alert-danger" role="alert">
           {messages.format(LocalizedMessageKey.stageDurationsLoadFailed)}
@@ -302,7 +282,7 @@ export default function StageDurations({ jobPath }: { jobPath: string }) {
           runs={runs}
           stagesByRun={stagesByRun}
           jobPath={jobPath}
-          options={comparingRuns ? { ...options, builds: 50 } : options}
+          options={comparingRuns ? { ...options, builds: MAX_RUNS } : options}
           comparing={comparingRuns}
           onOptions={onOptions}
           loading={loading}
@@ -371,15 +351,19 @@ function Controls({ children }: { children: ReactNode }) {
 function BuildPicker({
   jobPath,
   selected,
+  children,
   onSelect,
 }: {
   jobPath: string;
   selected: string[];
+  children: ReactNode;
   onSelect: (ids: string[]) => void;
 }) {
   const messages = useMessages();
   const list = useId();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(
+    () => new URLSearchParams(window.location.search).get("search") ?? "",
+  );
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -399,7 +383,7 @@ function BuildPicker({
     runs = [],
     loading: searchLoading,
     failed: searchFailed,
-  } = useBuildHistory(jobPath, 50, term, "", undefined, "", open);
+  } = useBuildHistory(jobPath, MAX_RUNS, term, "", undefined, "", open);
   const loading = searchLoading || (!!number && exactBuild.loading);
   const failed = searchFailed || (!!number && exactBuild.failed);
   const match = exactBuild.runs?.find((run) => run.id === number);
@@ -410,7 +394,7 @@ function BuildPicker({
     .filter((run) => !selected.includes(run.id))
     .slice(0, 8);
   const ready = !loading && query === term && !failed;
-  const full = selected.length >= 50;
+  const full = selected.length >= MAX_RUNS;
   const expanded = open && !full && ready && choices.length > 0;
   const pick = (id: string) => {
     onSelect([...selected, id]);
@@ -420,32 +404,16 @@ function BuildPicker({
     setOpen(false);
   };
   return (
-    <div className="pgv-build-picker">
-      {selected.map((id) => (
-        <button
-          key={id}
-          type="button"
-          className="jenkins-button"
-          aria-label={messages.format(
-            LocalizedMessageKey.stageDurationsRemoveBuild,
-            { 0: id },
-          )}
-          onClick={() => onSelect(selected.filter((value) => value !== id))}
-        >
-          #{id} ×
-        </button>
-      ))}
-      {full ? (
-        <span role="status">
-          {messages.format(LocalizedMessageKey.stageDurationsFull)}
-        </span>
-      ) : (
-        <div className="pgv-build-picker__field">
+    <>
+      <Controls>
+        <div className="pgv-build-picker__field jenkins-search">
+          <SearchIcon />
           <input
             ref={input}
             type="text"
             role="combobox"
-            className="jenkins-input"
+            className="jenkins-input jenkins-search__input"
+            disabled={full}
             autoComplete="off"
             aria-expanded={expanded}
             aria-controls={expanded ? list : undefined}
@@ -454,10 +422,10 @@ function BuildPicker({
               expanded && choices[active] ? list + "-" + active : undefined
             }
             aria-label={messages.format(
-              LocalizedMessageKey.stageDurationsAddBuild,
+              LocalizedMessageKey.stageDurationsSearchBuilds,
             )}
             placeholder={messages.format(
-              LocalizedMessageKey.stageDurationsAddBuild,
+              LocalizedMessageKey.stageDurationsSearchBuilds,
             )}
             value={query}
             onChange={(event) => {
@@ -495,6 +463,7 @@ function BuildPicker({
               }
             }}
           />
+          {children}
           {expanded && (
             <div role="listbox" id={list} className="pgv-build-picker__list">
               {choices.map((run, index) => (
@@ -523,50 +492,64 @@ function BuildPicker({
             </div>
           )}
         </div>
+      </Controls>
+      {selected.length > 0 && (
+        <div className="pgv-build-picker">
+          {selected.map((id) => (
+            <button
+              key={id}
+              type="button"
+              className="jenkins-button"
+              aria-label={messages.format(
+                LocalizedMessageKey.stageDurationsRemoveBuild,
+                { 0: id },
+              )}
+              onClick={() => onSelect(selected.filter((value) => value !== id))}
+            >
+              #{id} ×
+            </button>
+          ))}
+
+          {full && (
+            <span role="status">
+              {messages.format(LocalizedMessageKey.stageDurationsFull, {
+                0: MAX_RUNS,
+              })}
+            </span>
+          )}
+        </div>
       )}
-    </div>
+    </>
   );
 }
 
-/** Searches and filters the builds like the job page does. */
-function BuildSearch({
-  search,
+function BuildFilter({
   statuses,
-  loading,
   onChange,
 }: {
-  search: string;
   statuses: Result[];
-  loading: boolean;
   onChange: (changed: Partial<History>) => void;
 }) {
   const messages = useMessages();
   return (
-    <SearchBar
-      label={messages.format(LocalizedMessageKey.stageDurationsSearchBuilds)}
-      value={search}
-      onChange={(search) => onChange({ search })}
-      loading={loading}
-    >
-      <div className="jenkins-search__charms">
-        <FilterDropdown
-          items={STATUS_FILTERS.map(([status, key]) => ({
-            status,
-            text: messages.format(key),
-            selected: statuses.includes(status),
-          }))}
-          filtering={statuses.length > 0}
-          onToggle={(status) =>
-            onChange({
-              statuses: statuses.includes(status)
-                ? statuses.filter((other) => other !== status)
-                : [...statuses, status],
-            })
-          }
-          onReset={() => onChange({ statuses: [] })}
-        />
-      </div>
-    </SearchBar>
+    <div className="jenkins-search__charms">
+      <FilterDropdown
+        items={STATUS_FILTERS.map(([status, key]) => ({
+          status,
+          text: messages.format(key),
+          selected: statuses.includes(status),
+        }))}
+        filtering={statuses.length > 0}
+        onToggle={(status) =>
+          onChange({
+            statuses: statuses.includes(status)
+              ? statuses.filter((other) => other !== status)
+              : [...statuses, status],
+          })
+        }
+        onReset={() => onChange({ statuses: [] })}
+      />
+    </div>
   );
 }
 
@@ -1012,45 +995,42 @@ export function StageDurationsView({
   );
 }
 
+function SearchIcon() {
+  return (
+    <div className="jenkins-search__icon">
+      <svg viewBox="0 0 512 512" aria-hidden="true">
+        <path
+          d="M221.09 64a157.09 157.09 0 10157.09 157.09A157.1 157.1 0 00221.09 64z"
+          fill="none"
+          stroke="currentColor"
+          strokeMiterlimit="10"
+          strokeWidth="32"
+        />
+        <path
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeMiterlimit="10"
+          strokeWidth="32"
+          d="M338.29 338.29L448 448"
+        />
+      </svg>
+    </div>
+  );
+}
+
 function SearchBar({
   label,
   value,
   onChange,
-  loading,
-  children,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
-  loading?: boolean;
-  children?: ReactNode;
 }) {
   return (
-    <div
-      className={
-        "jenkins-search pgv-stage-durations__filter" +
-        (loading ? " jenkins-search--loading" : "")
-      }
-    >
-      <div className="jenkins-search__icon">
-        <svg viewBox="0 0 512 512" aria-hidden="true">
-          <path
-            d="M221.09 64a157.09 157.09 0 10157.09 157.09A157.1 157.1 0 00221.09 64z"
-            fill="none"
-            stroke="currentColor"
-            strokeMiterlimit="10"
-            strokeWidth="32"
-          />
-          <path
-            fill="none"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeMiterlimit="10"
-            strokeWidth="32"
-            d="M338.29 338.29L448 448"
-          />
-        </svg>
-      </div>
+    <div className="jenkins-search pgv-stage-durations__filter">
+      <SearchIcon />
       <input
         type="search"
         className="jenkins-input jenkins-search__input"
@@ -1063,7 +1043,6 @@ function SearchBar({
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />
-      {children}
     </div>
   );
 }
